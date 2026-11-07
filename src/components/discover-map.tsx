@@ -34,7 +34,7 @@ export default function DiscoverMap({ places, selectedId, onSelect, resetKey }: 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const token = import.meta.env.VITE_LOVABLE_CONNECTOR_MAPBOX_PUBLIC_TOKEN;
+    const token = import.meta.env['VITE_LOVABLE_CONNECTOR_MAPBOX_PUBLIC_TOKEN'];
     if (!token || !token.startsWith("pk.")) {
       setError("A Mapbox public token is needed to display the map.");
       return;
