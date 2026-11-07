@@ -73,7 +73,13 @@ export default function DiscoverMap({ places, selectedId, onSelect, onOpen }: Di
         .on("click", () => callbacksRef.current.onSelect(place.id));
 
       const popup = buildPopup(place, () => callbacksRef.current.onOpen(place.id));
-      marker.bindPopup(popup, { closeButton: false, offset: [0, -26], maxWidth: 260 });
+      marker.bindPopup(popup, {
+        closeButton: false,
+        offset: [0, -26],
+        maxWidth: 260,
+        keepInView: true,
+        autoPanPadding: L.point(24, 24),
+      });
 
       markersRef.current.set(place.id, marker);
       bounds.push([place.lat, place.lng]);
