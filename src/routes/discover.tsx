@@ -52,14 +52,14 @@ function DiscoverPage() {
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 p-4 sm:p-6">
         <div className="pointer-events-auto max-w-lg">
-          <div className="mb-3 flex items-center justify-end gap-3">
-            <Button variant="outline" size="icon" title="Show all matching check-ins" aria-label="Show all matching check-ins" onClick={() => { setSelectedId(null); setResetKey((value) => value + 1); }}><Focus /></Button>
-          </div>
-          <label className="flex h-12 items-center gap-3 rounded-full border border-border bg-paper px-4 shadow-soft focus-within:ring-2 focus-within:ring-ring">
+          <div className="flex items-center gap-3">
+          <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-full border border-border bg-paper px-4 shadow-soft focus-within:ring-2 focus-within:ring-ring">
             <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
             <input value={query} onChange={(event) => { setQuery(event.target.value); setSelectedId(null); }} placeholder="Restaurants, cuisines, neighborhoods" className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" aria-label="Search restaurants" />
             {query && <Button variant="ghost" size="icon-sm" onClick={() => setQuery("")} aria-label="Clear search"><X /></Button>}
           </label>
+            <Button variant="outline" size="icon" className="shrink-0" title="Show all matching check-ins" aria-label="Show all matching check-ins" onClick={() => { setSelectedId(null); setResetKey((value) => value + 1); }}><Focus /></Button>
+          </div>
           <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
             <Button size="sm" variant={cuisine === null ? "ink" : "outline"} aria-pressed={cuisine === null} onClick={() => { setCuisine(null); setSelectedId(null); }}>All</Button>
             {cuisines.map((item) => <Button key={item} size="sm" className="shrink-0" variant={cuisine === item ? "ink" : "outline"} aria-pressed={cuisine === item} onClick={() => { setCuisine(cuisine === item ? null : item); setSelectedId(null); }}>{item}</Button>)}
