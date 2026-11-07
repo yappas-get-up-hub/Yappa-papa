@@ -32,9 +32,9 @@ export const Route = createFileRoute("/check-in")({
   }),
   head: () => ({
     meta: [
-      { title: "Check in — Morsel" },
+      { title: "Check in — Yappa" },
       { name: "description", content: "Log a restaurant visit with photos, a rating and a review." },
-      { property: "og:title", content: "Check in — Morsel" },
+      { property: "og:title", content: "Check in — Yappa" },
       { property: "og:description", content: "Log a restaurant visit with photos, a rating and a review." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

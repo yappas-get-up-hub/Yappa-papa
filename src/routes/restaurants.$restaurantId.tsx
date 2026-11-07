@@ -11,9 +11,9 @@ import type { User } from "@/lib/types";
 export const Route = createFileRoute("/restaurants/$restaurantId")({
   head: () => ({
     meta: [
-      { title: "Restaurant — Morsel" },
+      { title: "Restaurant — Yappa" },
       { name: "description", content: "Photos, ratings and reviews from friends who've eaten here." },
-      { property: "og:title", content: "Restaurant — Morsel" },
+      { property: "og:title", content: "Restaurant — Yappa" },
       { property: "og:description", content: "Photos, ratings and reviews from friends who've eaten here." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

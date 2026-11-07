@@ -12,10 +12,10 @@ const DiscoverMap = lazy(() => import("@/components/discover-map"));
 export const Route = createFileRoute("/discover")({
   head: () => ({
     meta: [
-      { title: "Discover — Morsel" },
-      { name: "description", content: "Explore every restaurant check-in on Morsel’s full Mapbox map." },
-      { property: "og:title", content: "Discover — Morsel" },
-      { property: "og:description", content: "Explore every restaurant check-in on Morsel’s full Mapbox map." },
+      { title: "Discover — Yappa" },
+      { name: "description", content: "Explore every restaurant check-in on Yappa’s full Mapbox map." },
+      { property: "og:title", content: "Discover — Yappa" },
+      { property: "og:description", content: "Explore every restaurant check-in on Yappa’s full Mapbox map." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
