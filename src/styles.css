@@ -229,9 +229,6 @@
   height: calc(100dvh - 56px - 76px - env(safe-area-inset-bottom));
   min-height: 360px;
 }
-@media (min-width: 1024px) {
-  .discover-map-page { height: 100dvh; min-height: 0; }
-}
 .map-pin-wrap { background: none; border: none; padding: 0; cursor: pointer; }
 .map-pin {
   position: relative;

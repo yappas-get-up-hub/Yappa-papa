@@ -26,20 +26,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isMap = useLocation({ select: (location) => location.pathname === "/discover" });
   return (
     <div className="min-h-screen">
-      <MobileHeader />
-      <div className={isMap ? "flex w-full lg:gap-6 lg:pl-6" : "mx-auto flex max-w-[1400px] gap-8 px-0 lg:px-6"}>
-        <DesktopSidebar />
+      <MobileHeader alwaysVisible={isMap} />
+      <div className={isMap ? "flex w-full" : "mx-auto flex max-w-[1400px] gap-8 px-0 lg:px-6"}>
+        {!isMap && <DesktopSidebar />}
         <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pb-16 lg:pt-8"}>{children}</main>
         {!isMap && <RightRail />}
       </div>
-      <MobileNav />
+      <MobileNav alwaysVisible={isMap} />
     </div>
   );
 }
 
-function MobileHeader() {
+function MobileHeader({ alwaysVisible = false }: { alwaysVisible?: boolean }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md lg:hidden">
+    <header className={`sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md ${alwaysVisible ? "" : "lg:hidden"}`}>
       <Link to="/" aria-label="Morsel home">
         <Logo />
       </Link>
@@ -188,7 +188,7 @@ function RightRail() {
   );
 }
 
-function MobileNav() {
+function MobileNav({ alwaysVisible = false }: { alwaysVisible?: boolean }) {
   const left = MOBILE_NAV.slice(0, 2);
   const right = MOBILE_NAV.slice(2);
   const item = ({ to, label, icon: Icon, exact }: (typeof MOBILE_NAV)[number]) => (
@@ -206,7 +206,7 @@ function MobileNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-paper/95 shadow-float backdrop-blur-md lg:hidden"
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-paper/95 shadow-float backdrop-blur-md ${alwaysVisible ? "" : "lg:hidden"}`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="mx-auto flex max-w-md items-end px-2">
