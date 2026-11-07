@@ -151,18 +151,10 @@ function DiscoverPage() {
 
       <section className="px-4 pb-4 pt-8 sm:px-6 lg:px-0">
         <h2 className="text-xl font-semibold">All check-in spots</h2>
-        <p className="text-sm text-muted-foreground">Tap a card — or its pin on the map.</p>
+        <p className="text-sm text-muted-foreground">Tap a card for the full story — or its pin on the map.</p>
         <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3">
           {results.map(({ r }) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => setSelectedId(r.id)}
-              className="text-left"
-              aria-label={`Show ${r.name} on the map`}
-            >
-              <RestaurantCard restaurant={r} className={cn(selectedId === r.id && "ring-2 ring-primary")} />
-            </button>
+            <RestaurantCard key={r.id} restaurant={r} />
           ))}
         </div>
         {results.length === 0 && (
