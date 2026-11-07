@@ -91,7 +91,7 @@ function FeedPage() {
               onClick={() => setFilter(key)}
               className={cn(
                 "flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-semibold transition-all",
-                filter === key ? "bg-paper text-foreground shadow-soft" : "text-muted-foreground",
+                filter === key ? "bg-muted text-foreground shadow-soft" : "text-muted-foreground",
               )}
             >
               {key === "top" && <Star className="h-3.5 w-3.5" fill="currentColor" strokeWidth={0} />}

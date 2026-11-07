@@ -43,7 +43,7 @@ function DesktopSidebar() {
             to={to}
             activeOptions={{ exact }}
             className="flex items-center gap-3 rounded-full px-4 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            activeProps={{ className: "bg-paper text-foreground font-semibold shadow-soft" }}
+            activeProps={{ className: "bg-muted text-foreground font-semibold shadow-soft" }}
           >
             <Icon className="h-5 w-5" />
             {label}
