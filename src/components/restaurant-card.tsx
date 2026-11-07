@@ -119,8 +119,8 @@ export function RestaurantCard({
           <AvatarStack users={friends} max={3} />
           <p className="truncate text-xs text-muted-foreground">
             {friends.length === 1
-              ? `${friends[0].name.split(" ")[0]} has been`
-              : `${friends[0].name.split(" ")[0]} + ${friends.length - 1} friend${friends.length > 2 ? "s" : ""}`}
+              ? `${friends[0]!.name.split(" ")[0]} has been`
+              : `${friends[0]!.name.split(" ")[0]} + ${friends.length - 1} friend${friends.length > 2 ? "s" : ""}`}
           </p>
         </div>
       )}

@@ -16,8 +16,8 @@ const input = {
 describe("store reducer", () => {
   it("puts a new check-in at the top of the feed, owned by the current user", () => {
     const next = reducer(initialState, { type: "addCheckIn", input, id: "new", createdAt: "x" });
-    expect(next.checkIns[0].id).toBe("new");
-    expect(next.checkIns[0].userId).toBe("me");
+    expect(next.checkIns[0]!.id).toBe("new");
+    expect(next.checkIns[0]!.userId).toBe("me");
     expect(next.checkIns).toHaveLength(initialState.checkIns.length + 1);
   });
 

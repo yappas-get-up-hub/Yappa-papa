@@ -27,8 +27,8 @@ const RATING_WORDS: Record<number, string> = {
 };
 
 export const Route = createFileRoute("/check-in")({
-  validateSearch: (search: Record<string, unknown>): { restaurant?: string } => ({
-    restaurant: typeof search.restaurant === "string" ? search.restaurant : undefined,
+  validateSearch: (search: Record<string, unknown>): { restaurant?: string | undefined } => ({
+    restaurant: typeof search["restaurant"] === "string" ? search["restaurant"] : undefined,
   }),
   head: () => ({
     meta: [
@@ -341,8 +341,8 @@ function Section({
   children,
 }: {
   title: string;
-  hint?: string;
-  error?: string;
+  hint?: string | undefined;
+  error?: string | undefined;
   children: React.ReactNode;
 }) {
   return (
