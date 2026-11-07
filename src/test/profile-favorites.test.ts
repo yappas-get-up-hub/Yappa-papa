@@ -5,7 +5,8 @@ import { reducer } from "@/lib/store-reducer";
 describe("profile top three", () => {
   it("saves three visited restaurants in the chosen order", () => {
     const next = reducer(initialState, { type: "setProfileFavorites", restaurantIds: ["fiamma", "olea", "ardoise"] });
-    expect(next.profileFavorites["me"]).toEqual(["fiamma", "olea", "ardoise"]);
+    const favorites = next.profileFavorites["me"];
+    expect(favorites).toEqual(["fiamma", "olea", "ardoise"]);
   });
   it("rejects more than three favorites", () => {
     const sample = initialState.checkIns[0];
