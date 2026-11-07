@@ -9,6 +9,7 @@ import mezze from "@/assets/food-mezze.jpg";
 import wine from "@/assets/food-wine.jpg";
 import steak from "@/assets/food-steak.jpg";
 import dessert from "@/assets/food-dessert.jpg";
+import yappasHqBirthday from "@/assets/yappas-hq-birthday.webp.asset.json";
 
 import type { AppState, CheckIn, Restaurant, User } from "./types";
 
@@ -238,9 +239,38 @@ export const restaurants: Restaurant[] = [
     lat: 38.8765,
     lng: -77.0056,
   },
+  {
+    id: "yappashq",
+    name: "Yappas Headquarters",
+    cuisine: "Celebration",
+    neighborhood: "Merrifield",
+    city: "Merrifield, VA",
+    price: 1,
+    image: yappasHqBirthday.url,
+    blurb: "Home base. Birthdays, cake, and the occasional Maradona impression.",
+    tags: ["Birthdays", "Cake", "Home turf"],
+    lat: 38.8734,
+    lng: -77.2269,
+  },
 ];
 
 const checkIns: CheckIn[] = [
+  {
+    id: "c0",
+    userId: "me",
+    restaurantId: "yappashq",
+    createdAt: hoursAgo(1),
+    visitDate: hoursAgo(2),
+    photos: [yappasHqBirthday.url],
+    rating: 5,
+    aspects: { food: 5, service: 5, atmosphere: 5, value: 5 },
+    review: "Birthday at HQ. Strawberry cake, good company, shakas all around. Perfect night.",
+    dishes: ["Strawberry birthday cake"],
+    likes: ["priya", "jonah", "sofia"],
+    comments: [
+      { id: "cm0", userId: "priya", text: "Happy birthday!! Save me a slice.", createdAt: hoursAgo(0.5) },
+    ],
+  },
   {
     id: "c1",
     userId: "priya",
