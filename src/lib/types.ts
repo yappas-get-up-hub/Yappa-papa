@@ -22,6 +22,8 @@ export interface Restaurant {
   image: string;
   blurb: string;
   tags: string[];
+  lat: number;
+  lng: number;
 }
 
 export interface Comment {
