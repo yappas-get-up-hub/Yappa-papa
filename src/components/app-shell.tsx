@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 function MobileHeader() {
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md">
-      <Link to="/" aria-label="Yappa home">
+      <Link to="/" aria-label="Yappas home">
         <Logo />
       </Link>
       <div className="flex items-center gap-1">

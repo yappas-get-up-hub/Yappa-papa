@@ -9,9 +9,9 @@ import { useStore } from "@/lib/store";
 export const Route = createFileRoute("/saved")({
   head: () => ({
     meta: [
-      { title: "Want to go — Yappa" },
+      { title: "Want to go — Yappas" },
       { name: "description", content: "Your saved list of restaurants to try next." },
-      { property: "og:title", content: "Want to go — Yappa" },
+      { property: "og:title", content: "Want to go — Yappas" },
       { property: "og:description", content: "Your saved list of restaurants to try next." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

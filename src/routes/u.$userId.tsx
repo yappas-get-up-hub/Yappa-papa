@@ -7,10 +7,10 @@ import { useStore } from "@/lib/store";
 export const Route = createFileRoute("/u/$userId")({
   head: () => ({
     meta: [
-      { title: "Friend's diary — Yappa" },
-      { name: "description", content: "Browse a friend's restaurant history, photos and reviews on Yappa." },
-      { property: "og:title", content: "Friend's diary — Yappa" },
-      { property: "og:description", content: "Browse a friend's restaurant history, photos and reviews on Yappa." },
+      { title: "Friend's diary — Yappas" },
+      { name: "description", content: "Browse a friend's restaurant history, photos and reviews on Yappas." },
+      { property: "og:title", content: "Friend's diary — Yappas" },
+      { property: "og:description", content: "Browse a friend's restaurant history, photos and reviews on Yappas." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
