@@ -45,8 +45,8 @@ export default function DiscoverMap({ places, selectedId, onSelect, resetKey }: 
         container,
         accessToken: token,
         style: "mapbox://styles/mapbox/streets-v12",
-        center: [-77.0369, 38.9072],
-        zoom: 12,
+        center: [-77.2269, 38.8734],
+        zoom: 11,
         attributionControl: false,
       });
     } catch {
