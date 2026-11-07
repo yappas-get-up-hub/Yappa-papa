@@ -34,13 +34,13 @@ export function CheckInCard({ checkIn, index = 0 }: { checkIn: CheckIn; index?: 
       style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}
     >
       <header className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
-        <Link to={isMine ? "/profile" : "/u/$userId"} params={{ userId: user.id }}>
+        <Link to="/u/$userId" params={{ userId: user.id }}>
           <UserAvatar user={user} size="md" />
         </Link>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm">
             <Link
-              to={isMine ? "/profile" : "/u/$userId"}
+              to="/u/$userId"
               params={{ userId: user.id }}
               className="font-semibold hover:underline"
             >
