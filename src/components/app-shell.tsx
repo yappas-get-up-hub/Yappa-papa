@@ -167,9 +167,10 @@ function RightRail() {
 }
 
 function MobileNav() {
-  const left = MOBILE_NAV.slice(0, 2);
-  const right = MOBILE_NAV.slice(2);
-  const item = ({ to, label, icon: Icon, exact }: (typeof MOBILE_NAV)[number]) => (
+  const items = NAV.filter((n) => n.to !== "/friends");
+  const left = items.slice(0, 2);
+  const right = items.slice(2);
+  const item = ({ to, label, icon: Icon, exact }: (typeof NAV)[number]) => (
     <Link
       key={to}
       to={to}
