@@ -81,12 +81,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Yappa — A dining journal for friends" },
+      { title: "Yappas — A dining journal for friends" },
       {
         name: "description",
         content: "Check in to restaurants, share food photos and reviews, and see where your friends are eating.",
       },
-      { property: "og:title", content: "Yappa — A dining journal for friends" },
+      { property: "og:title", content: "Yappas — A dining journal for friends" },
       {
         property: "og:description",
         content: "Check in to restaurants, share food photos and reviews, and see where your friends are eating.",

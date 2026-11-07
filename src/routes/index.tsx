@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Feed — Yappa" },
+      { title: "Feed — Yappas" },
       { name: "description", content: "See where your friends have been eating lately, with photos, ratings and reviews." },
-      { property: "og:title", content: "Feed — Yappa" },
+      { property: "og:title", content: "Feed — Yappas" },
       { property: "og:description", content: "See where your friends have been eating lately, with photos, ratings and reviews." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
