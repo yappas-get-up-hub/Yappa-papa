@@ -105,6 +105,8 @@ export const restaurants: Restaurant[] = [
     image: pasta,
     blurb: "Hand-rolled pasta and a short, opinionated wine list in a candlelit room.",
     tags: ["Date night", "Pasta", "Wine"],
+    lat: 40.7336,
+    lng: -74.0027,
   },
   {
     id: "kogen",
@@ -116,6 +118,8 @@ export const restaurants: Restaurant[] = [
     image: sushi,
     blurb: "Ten seats, eighteen courses, one very focused chef.",
     tags: ["Omakase", "Special occasion"],
+    lat: 40.7265,
+    lng: -73.9815,
   },
   {
     id: "ardoise",
@@ -127,6 +131,8 @@ export const restaurants: Restaurant[] = [
     image: bistro,
     blurb: "A neighborhood bistro with green banquettes and a perfect steak frites.",
     tags: ["Bistro", "Cozy", "Groups"],
+    lat: 40.6803,
+    lng: -73.9949,
   },
   {
     id: "fiamma",
@@ -138,6 +144,8 @@ export const restaurants: Restaurant[] = [
     image: pizza,
     blurb: "Wood-fired Neapolitan pies with a cult-favorite burrata pizza.",
     tags: ["Casual", "Pizza", "Walk-ins"],
+    lat: 40.7081,
+    lng: -73.9571,
   },
   {
     id: "elcomal",
@@ -149,6 +157,8 @@ export const restaurants: Restaurant[] = [
     image: tacos,
     blurb: "Al pastor carved straight off the trompo, salsas made every morning.",
     tags: ["Cheap eats", "Late night", "Tacos"],
+    lat: 40.6944,
+    lng: -73.9213,
   },
   {
     id: "hoshi",
@@ -160,6 +170,8 @@ export const restaurants: Restaurant[] = [
     image: ramen,
     blurb: "18-hour tonkotsu and jammy eggs worth the line.",
     tags: ["Ramen", "Solo dining"],
+    lat: 40.715,
+    lng: -73.9843,
   },
   {
     id: "petitmatin",
@@ -171,6 +183,8 @@ export const restaurants: Restaurant[] = [
     image: brunch,
     blurb: "Laminated pastries, serious coffee, marble tables in the sun.",
     tags: ["Brunch", "Coffee", "Pastry"],
+    lat: 40.686,
+    lng: -73.9755,
   },
   {
     id: "olea",
@@ -182,6 +196,8 @@ export const restaurants: Restaurant[] = [
     image: mezze,
     blurb: "Generous mezze, charred octopus and a sunny back garden.",
     tags: ["Sharing plates", "Outdoor seating"],
+    lat: 40.7245,
+    lng: -73.9418,
   },
   {
     id: "vinvivant",
@@ -193,6 +209,8 @@ export const restaurants: Restaurant[] = [
     image: wine,
     blurb: "Natural wine by the glass and a tiny kitchen that punches above its weight.",
     tags: ["Wine", "Small plates", "Date night"],
+    lat: 40.6893,
+    lng: -73.9593,
   },
   {
     id: "ember",
@@ -204,6 +222,8 @@ export const restaurants: Restaurant[] = [
     image: steak,
     blurb: "Dry-aged cuts over open flame, martinis served ice cold.",
     tags: ["Steak", "Cocktails", "Special occasion"],
+    lat: 40.7411,
+    lng: -73.9897,
   },
   {
     id: "txoko",
@@ -215,6 +235,8 @@ export const restaurants: Restaurant[] = [
     image: dessert,
     blurb: "Pintxos, cider, and a burnt cheesecake people talk about.",
     tags: ["Tapas", "Dessert"],
+    lat: 40.686,
+    lng: -73.9964,
   },
 ];
 

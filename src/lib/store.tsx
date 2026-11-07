@@ -18,7 +18,12 @@ interface StoreValue {
   isFollowing: (userId: string) => boolean;
 }
 
-const StoreContext = createContext<StoreValue | null>(null);
+// Share one context object across module copies: when the dev server reloads
+// this module mid-session, an open tab can hold the old provider while lazy
+// chunks import a fresh copy of this file. A per-module context would return
+// null there and crash every page; a global instance keeps them compatible.
+const globalForStore = globalThis as { __morselStoreContext?: React.Context<StoreValue | null> };
+const StoreContext = (globalForStore.__morselStoreContext ??= createContext<StoreValue | null>(null));
 
 let counter = 0;
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`;
