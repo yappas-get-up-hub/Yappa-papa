@@ -40,7 +40,7 @@ function FeedPage() {
     .filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-[620px]">
+    <div>
       <PageHeader eyebrow="Your table" title={<>Where everyone's <em className="text-primary">eating</em></>} />
 
       {/* Friends row */}

@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <MobileHeader />
-      <div className={isMap ? "flex w-full" : "mx-auto flex max-w-[1400px] gap-8 px-0 lg:px-6"}>
+      <div className={isMap ? "flex w-full" : "flex w-full gap-8 px-0 lg:px-6"}>
         <DesktopSidebar />
         <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pt-8"}>{children}</main>
         {!isMap && <RightRail />}

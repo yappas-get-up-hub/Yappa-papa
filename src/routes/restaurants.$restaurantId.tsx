@@ -46,7 +46,7 @@ function RestaurantPage() {
   const saved = isSaved(r.id);
 
   return (
-    <div className="mx-auto max-w-[760px]">
+    <div>
       <div className="relative aspect-[4/3] overflow-hidden sm:mx-6 sm:rounded-3xl lg:mx-0 lg:aspect-[16/9]">
         <img src={r.image} alt={r.name} width={1024} height={1024} className="h-full w-full object-cover" />
         <div className="photo-fade absolute inset-0" />
