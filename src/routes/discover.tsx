@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ClientOnly, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { MapPin, Search, X } from "lucide-react";
+import { lazy, Suspense, useMemo, useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { RestaurantCard } from "@/components/restaurant-card";
@@ -8,13 +8,15 @@ import { restaurantStats } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
+const DiscoverMap = lazy(() => import("@/components/discover-map"));
+
 export const Route = createFileRoute("/discover")({
   head: () => ({
     meta: [
       { title: "Discover — Morsel" },
-      { name: "description", content: "Find new restaurants your friends recommend, by cuisine, neighborhood and rating." },
+      { name: "description", content: "Explore every check-in on the map and find restaurants your friends recommend." },
       { property: "og:title", content: "Discover — Morsel" },
-      { property: "og:description", content: "Find new restaurants your friends recommend, by cuisine, neighborhood and rating." },
+      { property: "og:description", content: "Explore every check-in on the map and find restaurants your friends recommend." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -24,8 +26,10 @@ export const Route = createFileRoute("/discover")({
 
 function DiscoverPage() {
   const { state, me } = useStore();
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [cuisine, setCuisine] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const cuisines = useMemo(
     () => Array.from(new Set(state.restaurants.map((r) => r.cuisine))),
@@ -35,14 +39,10 @@ function DiscoverPage() {
   const enriched = state.restaurants.map((r) => {
     const s = restaurantStats(state.checkIns, r.id);
     const friendVisits = s.visits.filter((v) => me.following.includes(v.userId));
-    const friendAvg = friendVisits.length
-      ? friendVisits.reduce((a, v) => a + v.rating, 0) / friendVisits.length
-      : 0;
-    return { r, s, friendVisits, friendAvg };
+    return { r, s, friendVisits };
   });
 
   const q = query.trim().toLowerCase();
-  const filtering = q.length > 0 || cuisine !== null;
   const results = enriched.filter(
     ({ r }) =>
       (!cuisine || r.cuisine === cuisine) &&
@@ -50,20 +50,26 @@ function DiscoverPage() {
         [r.name, r.cuisine, r.neighborhood, ...r.tags].some((f) => f.toLowerCase().includes(q))),
   );
 
-  const recommended = enriched
-    .filter((x) => x.friendVisits.length > 0 && x.friendAvg >= 4)
-    .sort((a, b) => b.friendAvg - a.friendAvg)
-    .slice(0, 6);
+  const places = results.map(({ r, s, friendVisits }) => ({
+    id: r.id,
+    name: r.name,
+    cuisine: r.cuisine,
+    neighborhood: r.neighborhood,
+    image: r.image,
+    lat: r.lat,
+    lng: r.lng,
+    avg: s.avg,
+    visits: s.visits.length,
+    friends: friendVisits.length,
+  }));
 
-  const notVisited = enriched.filter(
-    (x) => !x.s.visitorIds.includes(me.id) && x.friendVisits.length > 0,
-  );
+  const selected = selectedId ? enriched.find((x) => x.r.id === selectedId) : null;
 
   return (
     <div className="mx-auto max-w-[920px]">
-      <PageHeader eyebrow="Discover" title={<>Your next <em className="text-primary">favorite</em> table</>}>
+      <PageHeader eyebrow="Discover" title={<>The <em className="text-primary">map</em> of every meal</>}>
         <p className="max-w-md text-muted-foreground">
-          Picked from what your friends actually loved — not ads.
+          Every pin is a place someone's been — tap one to see who went and what they thought.
         </p>
       </PageHeader>
 
@@ -95,59 +101,74 @@ function DiscoverPage() {
         </div>
       </div>
 
-      {filtering ? (
-        <section className="px-4 pt-4 sm:px-6 lg:px-0">
-          <p className="mb-4 text-sm text-muted-foreground">
-            {results.length} {results.length === 1 ? "place" : "places"}
-          </p>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3">
-            {results.map(({ r }) => (
-              <RestaurantCard key={r.id} restaurant={r} />
-            ))}
-          </div>
-          {results.length === 0 && (
-            <p className="py-16 text-center text-muted-foreground">No matches — try another search.</p>
-          )}
-        </section>
-      ) : (
-        <div className="space-y-12 pt-4">
-          <section>
-            <SectionTitle title="Friends recommend" sub="Rated 4★ or higher by people you follow" />
-            <div className="no-scrollbar snap-row flex gap-3 overflow-x-auto px-4 pb-2 sm:px-6 lg:px-0">
-              {recommended.map(({ r }) => (
-                <RestaurantCard key={r.id} restaurant={r} className="w-[68%] shrink-0 sm:w-64" />
-              ))}
-            </div>
-          </section>
-
-          <section className="px-4 sm:px-6 lg:px-0">
-            <SectionTitle title="Haven't been yet" sub="Your friends have — you should too" inset={false} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              {notVisited.map(({ r }) => (
-                <RestaurantCard key={r.id} restaurant={r} variant="row" />
-              ))}
-            </div>
-          </section>
-
-          <section className="px-4 sm:px-6 lg:px-0">
-            <SectionTitle title="Everything on Morsel" inset={false} />
-            <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3">
-              {state.restaurants.map((r) => (
-                <RestaurantCard key={r.id} restaurant={r} />
-              ))}
-            </div>
-          </section>
+      <section className="px-4 pt-2 sm:px-6 lg:px-0">
+        <div className="overflow-hidden rounded-3xl border border-border shadow-soft">
+          <ClientOnly
+            fallback={
+              <div className="flex h-[340px] items-center justify-center bg-muted text-sm text-muted-foreground sm:h-[440px]">
+                <MapPin className="mr-2 h-4 w-4" /> Loading the map…
+              </div>
+            }
+          >
+            <Suspense
+              fallback={
+                <div className="flex h-[340px] items-center justify-center bg-muted text-sm text-muted-foreground sm:h-[440px]">
+                  <MapPin className="mr-2 h-4 w-4" /> Loading the map…
+                </div>
+              }
+            >
+              <DiscoverMap
+                places={places}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onOpen={(id) => navigate({ to: "/restaurants/$restaurantId", params: { restaurantId: id } })}
+              />
+            </Suspense>
+          </ClientOnly>
         </div>
-      )}
-    </div>
-  );
-}
+        <p className="mt-2 px-1 text-xs text-muted-foreground">
+          {places.length} {places.length === 1 ? "place" : "places"} on the map
+        </p>
+      </section>
 
-function SectionTitle({ title, sub, inset = true }: { title: string; sub?: string; inset?: boolean }) {
-  return (
-    <div className={cn("mb-4", inset && "px-4 sm:px-6 lg:px-0")}>
-      <h2 className="text-2xl font-semibold">{title}</h2>
-      {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
+      {selected && (
+        <section className="px-4 pt-6 sm:px-6 lg:px-0">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold">Pinned right now</h2>
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              className="text-sm font-medium text-muted-foreground hover:text-foreground"
+            >
+              Clear
+            </button>
+          </div>
+          <div className="mt-3 max-w-sm">
+            <RestaurantCard restaurant={selected.r} />
+          </div>
+        </section>
+      )}
+
+      <section className="px-4 pb-4 pt-8 sm:px-6 lg:px-0">
+        <h2 className="text-xl font-semibold">All check-in spots</h2>
+        <p className="text-sm text-muted-foreground">Tap a card — or its pin on the map.</p>
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3">
+          {results.map(({ r }) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setSelectedId(r.id)}
+              className="text-left"
+              aria-label={`Show ${r.name} on the map`}
+            >
+              <RestaurantCard restaurant={r} className={cn(selectedId === r.id && "ring-2 ring-primary")} />
+            </button>
+          ))}
+        </div>
+        {results.length === 0 && (
+          <p className="py-16 text-center text-muted-foreground">No matches — try another search.</p>
+        )}
+      </section>
     </div>
   );
 }
