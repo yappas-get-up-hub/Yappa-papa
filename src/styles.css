@@ -106,7 +106,7 @@
   --tone-5: oklch(0.8 0.05 15);
   --tone-6: oklch(0.78 0.03 100);
 
-  --shadow-soft-value: 0 1px 2px oklch(0.3 0.02 60 / 0.05), 0 4px 16px -6px oklch(0.3 0.02 60 / 0.1);
+  --shadow-soft-value: 0 1px 2px oklch(0.3 0.02 60 / 0.06), 0 6px 22px -8px oklch(0.3 0.02 60 / 0.14);
   --shadow-lift-value: 0 2px 4px oklch(0.3 0.02 60 / 0.05), 0 16px 40px -16px oklch(0.3 0.03 50 / 0.25);
   --shadow-float-value: 0 -8px 30px -12px oklch(0.3 0.02 60 / 0.2);
   --gradient-photo-fade: linear-gradient(180deg, transparent 40%, oklch(0.2 0.01 60 / 0.75) 100%);
