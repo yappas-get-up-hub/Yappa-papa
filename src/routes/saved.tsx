@@ -25,7 +25,7 @@ function SavedPage() {
   const saved = state.saved.map((id) => getRestaurant(id)!).filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-[620px]">
+    <div>
       <PageHeader eyebrow="Saved" title={<>Want to <em className="text-primary">go</em></>}>
         <p className="text-muted-foreground">
           {saved.length} {saved.length === 1 ? "place" : "places"} on your list. Checking in moves them off.

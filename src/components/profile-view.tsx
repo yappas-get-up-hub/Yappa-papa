@@ -34,7 +34,7 @@ export function ProfileView({ user }: { user: User }) {
   const following = isFollowing(user.id);
 
   return (
-    <div className="mx-auto max-w-[680px]">
+    <div>
       <section className="px-4 pt-6 sm:px-6 lg:px-0 lg:pt-0">
         <div className="flex items-start gap-5">
           <UserAvatar user={user} size="xl" className="h-20 w-20 text-2xl sm:h-24 sm:w-24 sm:text-3xl" />

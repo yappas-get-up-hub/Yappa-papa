@@ -113,7 +113,7 @@ function CheckInPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[620px]">
+    <div>
       <PageHeader eyebrow="New check-in" title={<>Where did you <em className="text-primary">eat</em>?</>} />
 
       <form onSubmit={submit} className="space-y-8 px-4 sm:px-6 lg:px-0">

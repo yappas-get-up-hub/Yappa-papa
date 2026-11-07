@@ -62,7 +62,7 @@ export function CheckInCard({ checkIn, index = 0 }: { checkIn: CheckIn; index?: 
       <PhotoCarousel
         photos={checkIn.photos}
         alt={`${restaurant.name} by ${user.name}`}
-        className="aspect-[4/5] sm:aspect-[4/3]"
+        className="h-[52dvh] sm:h-[56dvh]"
         onDoubleTap={() => !liked && like()}
       />
 

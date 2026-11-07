@@ -36,7 +36,7 @@ function FriendsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[620px]">
+    <div>
       <PageHeader eyebrow="Friends" title={<>Your dining <em className="text-primary">circle</em></>} />
 
       <div className="px-4 sm:px-6 lg:px-0">
