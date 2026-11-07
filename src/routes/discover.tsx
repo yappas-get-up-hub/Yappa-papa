@@ -3,7 +3,8 @@ import { ArrowUpRight, Focus, Search, X } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { restaurantStats } from "@/lib/format";
+import { UserAvatar } from "@/components/user-avatar";
+import { restaurantStats, timeAgo } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
 const DiscoverMap = lazy(() => import("@/components/discover-map"));
@@ -40,6 +41,10 @@ function DiscoverPage() {
       (!q || [r.name, r.cuisine, r.neighborhood, ...r.tags].some((s) => s.toLowerCase().includes(q))));
   }, [enriched, query, cuisine]);
   const selected = places.find((place) => place.id === selectedId);
+  const selectedVisits = selected
+    ? state.checkIns.filter((visit) => visit.restaurantId === selected.id)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    : [];
   const loading = <div className="absolute inset-0 flex items-center justify-center bg-muted text-sm text-muted-foreground">Loading the map…</div>;
 
   return (
@@ -71,7 +76,7 @@ function DiscoverPage() {
       </div>
 
       {selected && (
-        <article className="absolute bottom-12 left-4 right-4 z-10 overflow-hidden rounded-lg border border-border bg-paper shadow-lift sm:bottom-8 sm:left-6 sm:right-auto sm:w-96">
+        <article aria-label={`${selected.name} check-ins`} className="absolute bottom-12 left-4 right-4 z-10 max-h-[calc(100%-200px)] overflow-y-auto rounded-lg border border-border bg-paper shadow-lift sm:bottom-8 sm:left-6 sm:right-auto sm:w-96">
           <div className="flex">
             <img src={selected.image} alt={selected.name} className="w-28 shrink-0 object-cover sm:w-32" />
             <div className="min-w-0 flex-1 p-4">
@@ -84,6 +89,27 @@ function DiscoverPage() {
               {selected.friends > 0 && <p className="mt-1 text-xs text-muted-foreground">{selected.friends} {selected.friends === 1 ? "friend has" : "friends have"} been here</p>}
               <Button asChild variant="link" className="mt-2 h-auto p-0 text-xs"><Link to="/restaurants/$restaurantId" params={{ restaurantId: selected.id }}>View restaurant <ArrowUpRight /></Link></Button>
             </div>
+          </div>
+          <div className="border-t border-border px-4 py-3">
+            <h3 className="text-sm font-semibold">Who’s been here</h3>
+            <ul className="mt-2 divide-y divide-border">
+              {selectedVisits.map((visit) => {
+                const user = state.users.find((person) => person.id === visit.userId);
+                if (!user) return null;
+                return (
+                  <li key={visit.id} className="flex items-center gap-3 py-2">
+                    <Link to="/u/$userId" params={{ userId: user.id }} className="flex min-w-0 flex-1 items-center gap-3 hover:text-primary">
+                      <UserAvatar user={user} size="sm" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{user.id === me.id ? `${user.name} (you)` : user.name}</p>
+                        <p className="text-xs text-muted-foreground">{timeAgo(visit.createdAt)}</p>
+                      </div>
+                    </Link>
+                    <span aria-label={`${user.name} rated ${visit.rating} out of 5`} className="shrink-0 text-sm font-semibold text-primary">★ {visit.rating.toFixed(1)} <span className="text-xs font-normal text-muted-foreground">/ 5</span></span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </article>
       )}
