@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { Bookmark, Compass, Home, Plus, User as UserIcon, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -23,13 +23,14 @@ const MOBILE_NAV = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const isMap = useLocation({ select: (location) => location.pathname === "/discover" });
   return (
     <div className="min-h-screen">
       <MobileHeader />
-      <div className="mx-auto flex max-w-[1400px] gap-8 px-0 lg:px-6">
+      <div className={isMap ? "flex w-full lg:gap-6 lg:pl-6" : "mx-auto flex max-w-[1400px] gap-8 px-0 lg:px-6"}>
         <DesktopSidebar />
-        <main className="pb-safe-nav min-w-0 flex-1 lg:pb-16 lg:pt-8">{children}</main>
-        <RightRail />
+        <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pb-16 lg:pt-8"}>{children}</main>
+        {!isMap && <RightRail />}
       </div>
       <MobileNav />
     </div>

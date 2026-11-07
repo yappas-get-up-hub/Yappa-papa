@@ -1,6 +1,6 @@
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import { useEffect, useRef } from "react";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
+import { useEffect, useRef, useState } from "react";
 
 export interface MapPlace {
   id: string;
@@ -18,130 +18,114 @@ export interface MapPlace {
 interface DiscoverMapProps {
   places: MapPlace[];
   selectedId: string | null;
-  onSelect: (id: string) => void;
-  onOpen: (id: string) => void;
+  onSelect: (id: string | null) => void;
+  resetKey: number;
 }
 
-export default function DiscoverMap({ places, selectedId, onSelect, onOpen }: DiscoverMapProps) {
+export default function DiscoverMap({ places, selectedId, onSelect, resetKey }: DiscoverMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<Map<string, L.Marker>>(new Map());
-  const callbacksRef = useRef({ onSelect, onOpen });
-  callbacksRef.current = { onSelect, onOpen };
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef(new Map<string, mapboxgl.Marker>());
+  const callbackRef = useRef(onSelect);
+  callbackRef.current = onSelect;
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Create the map once.
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-    const map = L.map(containerRef.current, {
-      scrollWheelZoom: true,
-      attributionControl: true,
-    });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "© OpenStreetMap contributors",
-    }).addTo(map);
+    const container = containerRef.current;
+    if (!container) return;
+    const token = import.meta.env.VITE_LOVABLE_CONNECTOR_MAPBOX_PUBLIC_TOKEN;
+    if (!token || !token.startsWith("pk.")) {
+      setError("A Mapbox public token is needed to display the map.");
+      return;
+    }
+    let map: mapboxgl.Map;
+    try {
+      map = new mapboxgl.Map({
+        container,
+        accessToken: token,
+        style: "mapbox://styles/mapbox/streets-v12",
+        center: [-73.993, 40.729],
+        zoom: 12,
+        attributionControl: false,
+      });
+    } catch {
+      setError("The map could not start. Please check that WebGL is enabled in your browser.");
+      return;
+    }
     mapRef.current = map;
+    map.addControl(new mapboxgl.NavigationControl(), "bottom-right");
+    map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-left");
+    map.on("load", () => { setReady(true); setError(null); });
+    map.on("error", (event) => {
+      console.error("Mapbox map failed:", event.error?.message);
+      if (!map.isStyleLoaded()) setError("Mapbox could not load the map. Check your token permissions and allowed website addresses.");
+    });
+    map.on("click", () => callbackRef.current(null));
+    const observer = new ResizeObserver(() => map.resize());
+    observer.observe(container);
     return () => {
+      observer.disconnect();
+      for (const marker of markersRef.current.values()) marker.remove();
+      markersRef.current.clear();
       map.remove();
       mapRef.current = null;
-      markersRef.current.clear();
     };
   }, []);
 
-  // Rebuild markers when the visible places change.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
-
+    if (!map || !ready) return;
     for (const marker of markersRef.current.values()) marker.remove();
     markersRef.current.clear();
-
-    if (places.length === 0) return;
-
-    const bounds: L.LatLngBoundsExpression = [];
     for (const place of places) {
-      const icon = L.divIcon({
-        className: "map-pin-wrap",
-        html: `<div class="map-pin"><span class="map-pin-star">★</span>${
-          place.avg > 0 ? place.avg.toFixed(1) : "New"
-        }</div>`,
-        iconSize: [56, 30],
-        iconAnchor: [28, 30],
+      const element = document.createElement("button");
+      element.type = "button";
+      element.className = "map-pin-wrap";
+      element.setAttribute("aria-label", `${place.name}, ${place.visits} check-ins`);
+      const pin = document.createElement("span");
+      pin.className = "map-pin";
+      pin.textContent = `★ ${place.avg > 0 ? place.avg.toFixed(1) : "New"}`;
+      element.appendChild(pin);
+      element.addEventListener("click", (event) => {
+        event.stopPropagation();
+        callbackRef.current(place.id);
       });
-      const marker = L.marker([place.lat, place.lng], { icon })
-        .addTo(map)
-        .on("click", () => callbacksRef.current.onSelect(place.id));
-
-      const popup = buildPopup(place, () => callbacksRef.current.onOpen(place.id));
-      marker.bindPopup(popup, {
-        closeButton: false,
-        offset: [0, -26],
-        maxWidth: 260,
-        keepInView: true,
-        autoPanPadding: L.point(24, 24),
-      });
-
+      const marker = new mapboxgl.Marker({ element, anchor: "bottom" })
+        .setLngLat([place.lng, place.lat]).addTo(map);
       markersRef.current.set(place.id, marker);
-      bounds.push([place.lat, place.lng]);
     }
+  }, [places, ready]);
 
-    map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
-  }, [places]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || places.length === 0) return;
+    const bounds = new mapboxgl.LngLatBounds();
+    for (const place of places) bounds.extend([place.lng, place.lat]);
+    map.fitBounds(bounds, { padding: { top: 180, bottom: 100, left: 60, right: 60 }, maxZoom: 14, duration: 0 });
+  }, [places, ready, resetKey]);
 
-  // Follow selection: highlight the pin, pan, open its popup.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     for (const [id, marker] of markersRef.current) {
-      const el = marker.getElement()?.querySelector(".map-pin");
-      el?.classList.toggle("is-active", id === selectedId);
+      marker.getElement().querySelector(".map-pin")?.classList.toggle("is-active", id === selectedId);
+      marker.getElement().setAttribute("aria-pressed", String(id === selectedId));
     }
-    if (!selectedId) return;
-    const marker = markersRef.current.get(selectedId);
-    if (!marker) return;
-    map.panTo(marker.getLatLng(), { animate: true });
-    marker.openPopup();
-  }, [selectedId, places]);
+    const marker = selectedId ? markersRef.current.get(selectedId) : undefined;
+    if (marker) map.easeTo({ center: marker.getLngLat(), offset: [0, 40], duration: 300, essential: false });
+  }, [selectedId, places, ready]);
 
-  return <div ref={containerRef} className="h-[340px] w-full sm:h-[440px]" aria-label="Map of check-ins" />;
-}
-
-function buildPopup(place: MapPlace, onOpen: () => void): HTMLElement {
-  const root = document.createElement("div");
-  root.className = "map-popup";
-
-  const img = document.createElement("img");
-  img.src = place.image;
-  img.alt = place.name;
-  root.appendChild(img);
-
-  const body = document.createElement("div");
-  body.className = "map-popup-body";
-
-  const title = document.createElement("p");
-  title.className = "map-popup-title";
-  title.textContent = place.name;
-
-  const meta = document.createElement("p");
-  meta.className = "map-popup-meta";
-  meta.textContent = `${place.cuisine} · ${place.neighborhood}`;
-
-  const stats = document.createElement("p");
-  stats.className = "map-popup-stats";
-  const parts = [
-    place.avg > 0 ? `★ ${place.avg.toFixed(1)}` : null,
-    `${place.visits} ${place.visits === 1 ? "check-in" : "check-ins"}`,
-    place.friends > 0 ? `${place.friends} ${place.friends === 1 ? "friend" : "friends"}` : null,
-  ].filter(Boolean);
-  stats.textContent = parts.join(" · ");
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "map-popup-btn";
-  button.textContent = "View restaurant";
-  button.addEventListener("click", onOpen);
-
-  body.append(title, meta, stats, button);
-  root.appendChild(body);
-  return root;
+  return (
+    <>
+      <div ref={containerRef} className="absolute inset-0 bg-muted" aria-label="Map of restaurant check-ins" />
+      {(!ready || error) && (
+        <div role={error ? "alert" : "status"} className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
+          <p className="max-w-sm rounded-lg bg-paper px-5 py-3 text-center text-sm text-muted-foreground shadow-soft">
+            {error ?? "Loading the map…"}
+          </p>
+        </div>
+      )}
+    </>
+  );
 }
