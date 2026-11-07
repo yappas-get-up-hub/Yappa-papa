@@ -7,14 +7,6 @@ import { UserAvatar } from "@/components/user-avatar";
 import { restaurantStats, timeAgo } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
-const NAV = [
-  { to: "/", label: "Feed", icon: Home, exact: true },
-  { to: "/discover", label: "Discover", icon: Compass, exact: false },
-  { to: "/friends", label: "Friends", icon: Users, exact: false },
-  { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
-  { to: "/profile", label: "Profile", icon: UserIcon, exact: false },
-] as const;
-
 const MOBILE_NAV = [
   { to: "/", label: "Feed", icon: Home, exact: true },
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
@@ -26,20 +18,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isMap = useLocation({ select: (location) => location.pathname === "/discover" });
   return (
     <div className="min-h-screen">
-      <MobileHeader alwaysVisible={isMap} />
+      <MobileHeader />
       <div className={isMap ? "flex w-full" : "mx-auto flex max-w-[1400px] gap-8 px-0 lg:px-6"}>
-        {!isMap && <DesktopSidebar />}
-        <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pb-16 lg:pt-8"}>{children}</main>
+        <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pt-8"}>{children}</main>
         {!isMap && <RightRail />}
       </div>
-      <MobileNav alwaysVisible={isMap} />
+      <MobileNav />
     </div>
   );
 }
 
-function MobileHeader({ alwaysVisible = false }: { alwaysVisible?: boolean }) {
+function MobileHeader() {
   return (
-    <header className={`sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md ${alwaysVisible ? "" : "lg:hidden"}`}>
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md">
       <Link to="/" aria-label="Morsel home">
         <Logo />
       </Link>
@@ -54,53 +45,6 @@ function MobileHeader({ alwaysVisible = false }: { alwaysVisible?: boolean }) {
         </Link>
       </div>
     </header>
-  );
-}
-
-function DesktopSidebar() {
-  const { me } = useStore();
-  return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col py-8 lg:flex">
-      <Link to="/" aria-label="Morsel home" className="px-3">
-        <Logo size="lg" />
-      </Link>
-      <p className="mt-2 px-3 text-xs text-muted-foreground">A dining journal for friends</p>
-
-      <nav className="mt-10 flex flex-col gap-1" aria-label="Main">
-        {NAV.map(({ to, label, icon: Icon, exact }) => (
-          <Link
-            key={to}
-            to={to}
-            activeOptions={{ exact }}
-            className="flex items-center gap-3.5 rounded-full px-4 py-2.5 text-[0.95rem] font-medium text-foreground/75 transition-colors hover:bg-muted hover:text-foreground"
-            activeProps={{ className: "bg-paper text-foreground font-semibold shadow-soft" }}
-          >
-            <Icon className="h-5 w-5" />
-            {label}
-          </Link>
-        ))}
-      </nav>
-
-      <Link
-        to="/check-in"
-        search={{ restaurant: undefined }}
-        className="mt-6 flex h-12 items-center justify-center gap-2 rounded-full bg-primary font-semibold text-primary-foreground shadow-lift transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
-      >
-        <Plus className="h-5 w-5" />
-        Check in
-      </Link>
-
-      <Link
-        to="/profile"
-        className="mt-auto flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-muted"
-      >
-        <UserAvatar user={me} size="md" />
-        <div className="min-w-0 leading-tight">
-          <p className="truncate text-sm font-semibold">{me.name}</p>
-          <p className="truncate text-xs text-muted-foreground">@{me.handle}</p>
-        </div>
-      </Link>
-    </aside>
   );
 }
 
@@ -188,7 +132,7 @@ function RightRail() {
   );
 }
 
-function MobileNav({ alwaysVisible = false }: { alwaysVisible?: boolean }) {
+function MobileNav() {
   const left = MOBILE_NAV.slice(0, 2);
   const right = MOBILE_NAV.slice(2);
   const item = ({ to, label, icon: Icon, exact }: (typeof MOBILE_NAV)[number]) => (
@@ -206,7 +150,7 @@ function MobileNav({ alwaysVisible = false }: { alwaysVisible?: boolean }) {
   return (
     <nav
       aria-label="Main"
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-paper/95 shadow-float backdrop-blur-md ${alwaysVisible ? "" : "lg:hidden"}`}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-paper/95 shadow-float backdrop-blur-md"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="mx-auto flex max-w-md items-end px-2">
