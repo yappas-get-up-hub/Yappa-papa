@@ -52,8 +52,7 @@ function DiscoverPage() {
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 p-4 sm:p-6">
         <div className="pointer-events-auto max-w-lg">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h1 className="rounded-lg bg-paper/95 px-3 py-1.5 text-2xl font-semibold shadow-soft">Discover</h1>
+          <div className="mb-3 flex items-center justify-end gap-3">
             <Button variant="outline" size="icon" title="Show all matching check-ins" aria-label="Show all matching check-ins" onClick={() => { setSelectedId(null); setResetKey((value) => value + 1); }}><Focus /></Button>
           </div>
           <label className="flex h-12 items-center gap-3 rounded-full border border-border bg-paper px-4 shadow-soft focus-within:ring-2 focus-within:ring-ring">
