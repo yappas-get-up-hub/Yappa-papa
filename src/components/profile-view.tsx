@@ -3,6 +3,7 @@ import { BookOpen, Grid3x3, MapPin, MessageSquareQuote } from "lucide-react";
 import { useState } from "react";
 
 import { CheckInCard } from "@/components/checkin-card";
+import { ProfileFavorites } from "@/components/profile-favorites";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
@@ -46,6 +47,7 @@ export function ProfileView({ user }: { user: User }) {
           </div>
         </div>
         <p className="mt-4 font-display text-lg italic leading-snug text-foreground/85">{user.bio}</p>
+        <ProfileFavorites user={user} />
 
         <div className="mt-5 flex gap-2">
           {isMe ? (

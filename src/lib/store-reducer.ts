@@ -15,11 +15,38 @@ export type Action =
   | { type: "toggleLike"; checkInId: string }
   | { type: "addComment"; checkInId: string; text: string; id: string; createdAt: string }
   | { type: "toggleSave"; restaurantId: string }
-  | { type: "toggleFollow"; userId: string };
+  | { type: "toggleFollow"; userId: string }
+  | { type: "setProfileFavorites"; restaurantIds: string[] }
+  | { type: "reactToFavorite"; profileId: string; restaurantId: string; reaction: "like" | "dislike" };
 
 export function reducer(state: AppState, action: Action): AppState {
   const me = state.currentUserId;
   switch (action.type) {
+    case "setProfileFavorites": {
+      const visited = new Set(state.checkIns.filter((c) => c.userId === me).map((c) => c.restaurantId));
+      const ids = action.restaurantIds;
+      if (ids.length > 3 || new Set(ids).size !== ids.length || ids.some((id) => !visited.has(id))) return state;
+      return {
+        ...state,
+        profileFavorites: { ...state.profileFavorites, [me]: ids },
+        favoriteReactions: state.favoriteReactions.filter((r) => r.profileId !== me || ids.includes(r.restaurantId)),
+      };
+    }
+    case "reactToFavorite": {
+      const currentUser = state.users.find((u) => u.id === me);
+      const owner = state.users.find((u) => u.id === action.profileId);
+      const friends = currentUser?.following.includes(action.profileId) || owner?.following.includes(me);
+      if (action.profileId === me || !friends || !state.profileFavorites[action.profileId]?.includes(action.restaurantId)) return state;
+      const matches = (r: AppState["favoriteReactions"][number]) => r.userId === me && r.profileId === action.profileId && r.restaurantId === action.restaurantId;
+      const existing = state.favoriteReactions.find(matches);
+      const remaining = state.favoriteReactions.filter((r) => !matches(r));
+      return {
+        ...state,
+        favoriteReactions: existing?.reaction === action.reaction ? remaining : [...remaining, {
+          userId: me, profileId: action.profileId, restaurantId: action.restaurantId, reaction: action.reaction,
+        }],
+      };
+    }
     case "addCheckIn": {
       const checkIn: CheckIn = {
         id: action.id,
