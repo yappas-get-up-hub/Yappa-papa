@@ -440,4 +440,12 @@ export const initialState: AppState = {
   restaurants,
   checkIns,
   saved: ["kogen", "vinvivant"],
+  profileFavorites: Object.fromEntries(users.map((user) => [
+    user.id,
+    [...new Set(checkIns.filter((c) => c.userId === user.id).sort((a, b) => b.rating - a.rating).map((c) => c.restaurantId))].slice(0, 3),
+  ])),
+  favoriteReactions: [
+    { userId: "priya", profileId: "me", restaurantId: "ardoise", reaction: "like" },
+    { userId: "sofia", profileId: "me", restaurantId: "fiamma", reaction: "like" },
+  ],
 };

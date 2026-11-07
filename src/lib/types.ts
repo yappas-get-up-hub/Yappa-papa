@@ -54,4 +54,6 @@ export interface AppState {
   restaurants: Restaurant[];
   checkIns: CheckIn[];
   saved: string[];
+  profileFavorites: Record<string, string[]>;
+  favoriteReactions: { userId: string; profileId: string; restaurantId: string; reaction: "like" | "dislike" }[];
 }

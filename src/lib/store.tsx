@@ -16,6 +16,8 @@ interface StoreValue {
   toggleFollow: (userId: string) => void;
   isSaved: (restaurantId: string) => boolean;
   isFollowing: (userId: string) => boolean;
+  setProfileFavorites: (restaurantIds: string[]) => void;
+  reactToFavorite: (profileId: string, restaurantId: string, reaction: "like" | "dislike") => void;
 }
 
 // Share one context object across module copies: when the dev server reloads
@@ -34,10 +36,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StoreValue>(() => {
     const userMap = new Map(state.users.map((u) => [u.id, u]));
     const restaurantMap = new Map(state.restaurants.map((r) => [r.id, r]));
-    const me = userMap.get(state.currentUserId)!;
+    const me = userMap.get(state.currentUserId);
+    if (!me) throw new Error("Current profile not found");
     return {
       state,
       me,
+      setProfileFavorites: (restaurantIds) => dispatch({ type: "setProfileFavorites", restaurantIds }),
+      reactToFavorite: (profileId, restaurantId, reaction) => dispatch({ type: "reactToFavorite", profileId, restaurantId, reaction }),
       getUser: (id) => userMap.get(id),
       getRestaurant: (id) => restaurantMap.get(id),
       addCheckIn: (input) => {
