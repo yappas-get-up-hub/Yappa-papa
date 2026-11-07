@@ -24,8 +24,8 @@ interface StoreValue {
 // this module mid-session, an open tab can hold the old provider while lazy
 // chunks import a fresh copy of this file. A per-module context would return
 // null there and crash every page; a global instance keeps them compatible.
-const globalForStore = globalThis as { __morselStoreContext?: React.Context<StoreValue | null> };
-const StoreContext = (globalForStore.__morselStoreContext ??= createContext<StoreValue | null>(null));
+const globalForStore = globalThis as { __yappaStoreContext?: React.Context<StoreValue | null> };
+const StoreContext = (globalForStore.__yappaStoreContext ??= createContext<StoreValue | null>(null));
 
 let counter = 0;
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`;
