@@ -93,6 +93,7 @@ export default function DiscoverMap({ places, selectedId, onSelect, resetKey }: 
       });
       const marker = new mapboxgl.Marker({ element, anchor: "bottom" })
         .setLngLat([place.lng, place.lat]).addTo(map);
+      element.setAttribute("role", "button");
       markersRef.current.set(place.id, marker);
     }
   }, [places, ready]);
@@ -118,7 +119,9 @@ export default function DiscoverMap({ places, selectedId, onSelect, resetKey }: 
 
   return (
     <>
-      <div ref={containerRef} className="absolute inset-0 bg-muted" aria-label="Map of restaurant check-ins" />
+      <div className="absolute inset-0 bg-muted">
+        <div ref={containerRef} className="h-full w-full" aria-label="Map of restaurant check-ins" />
+      </div>
       {(!ready || error) && (
         <div role={error ? "alert" : "status"} className="pointer-events-none absolute inset-0 flex items-center justify-center p-8">
           <p className="max-w-sm rounded-lg bg-paper px-5 py-3 text-center text-sm text-muted-foreground shadow-soft">
