@@ -175,7 +175,7 @@ function RightRail() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold group-hover:text-primary">{r.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {stats.visits.length} check-ins · ★ {stats.avg.toFixed(1)} · {r.neighborhood}
+                    {stats.visits.length} check-in{stats.visits.length === 1 ? "" : "s"} · ★ {stats.avg.toFixed(1)} · {r.neighborhood}
                   </p>
                 </div>
               </Link>

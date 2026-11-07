@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- App state lives in a single React context (`src/lib/store.tsx`) backed by a pure reducer (`src/lib/store-reducer.ts`) seeded from `src/lib/mock-data.ts`; swap these for real data calls when a backend is added, keeping components unchanged.
+- Sample data relative times are computed against a fixed reference time so server and browser render identical text (avoids hydration mismatches).
+- The shared layout (sidebar, right rail, mobile bottom nav) is `AppShell`, mounted once in `__root.tsx` around `<Outlet />`.

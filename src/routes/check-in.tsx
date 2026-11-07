@@ -382,7 +382,7 @@ function AspectRow({
             aria-label={`${label} ${n} of 5`}
             onClick={() => onChange(value === n ? 0 : n)}
             className={cn(
-              "h-8 flex-1 rounded-lg text-xs font-bold transition-colors",
+              "h-8 flex-1 rounded-lg text-xs font-bold",
               n <= value ? "bg-sage text-sage-foreground" : "bg-muted text-muted-foreground hover:bg-border",
             )}
           >
