@@ -12,4 +12,18 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    // Pre-bundle the UI libraries the app uses so the dev server doesn't re-optimize
+    // mid-session (which can leave an open tab with two React copies and a blank screen).
+    optimizeDeps: {
+      include: [
+        "lucide-react",
+        "sonner",
+        "clsx",
+        "tailwind-merge",
+        "class-variance-authority",
+        "@radix-ui/react-slot",
+      ],
+    },
+  },
 });
