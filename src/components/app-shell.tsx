@@ -7,10 +7,11 @@ import { UserAvatar } from "@/components/user-avatar";
 import { restaurantStats, timeAgo } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
-const MOBILE_NAV = [
+const NAV = [
   { to: "/", label: "Feed", icon: Home, exact: true },
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
+  { to: "/friends", label: "Friends", icon: Users, exact: false },
   { to: "/profile", label: "You", icon: UserIcon, exact: false },
 ] as const;
 
@@ -20,6 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       <MobileHeader />
       <div className={isMap ? "flex w-full" : "mx-auto flex max-w-[1400px] gap-8 px-0 lg:px-6"}>
+        <DesktopSidebar />
         <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pt-8"}>{children}</main>
         {!isMap && <RightRail />}
       </div>
@@ -28,9 +30,41 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+function DesktopSidebar() {
+  return (
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border/60 py-8 pr-6 lg:flex">
+      <Link to="/" aria-label="Yappas home" className="px-3">
+        <Logo />
+      </Link>
+      <nav aria-label="Main" className="mt-8 flex flex-1 flex-col gap-1">
+        {NAV.map(({ to, label, icon: Icon, exact }) => (
+          <Link
+            key={to}
+            to={to}
+            activeOptions={{ exact }}
+            className="flex items-center gap-3 rounded-full px-4 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            activeProps={{ className: "bg-paper text-foreground font-semibold shadow-soft" }}
+          >
+            <Icon className="h-5 w-5" />
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <Link
+        to="/check-in"
+        search={{ restaurant: undefined }}
+        className="mt-4 flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lift transition-transform active:scale-95"
+      >
+        <Plus className="h-5 w-5" />
+        Check in
+      </Link>
+    </aside>
+  );
+}
+
 function MobileHeader() {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md lg:hidden">
       <Link to="/" aria-label="Yappas home">
         <Logo />
       </Link>
@@ -150,7 +184,7 @@ function MobileNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-paper/95 shadow-float backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-paper/95 shadow-float backdrop-blur-md lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="mx-auto flex max-w-md items-end px-2">
