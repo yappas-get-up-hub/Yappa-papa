@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Camera, Star } from "lucide-react";
+import { Camera, Plus, Star } from "lucide-react";
 import { useState } from "react";
 
 import { CheckInCard } from "@/components/checkin-card";
@@ -41,7 +41,17 @@ function FeedPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Your table" title={<>Where everyone's <em className="text-primary">eating</em></>} />
+      <div className="flex items-start justify-between gap-4">
+        <PageHeader eyebrow="Your table" title={<>Where everyone's <em className="text-primary">eating</em></>} />
+        <Link
+          to="/check-in"
+          search={{ restaurant: undefined }}
+          className="mt-1 hidden shrink-0 items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-lift transition-transform active:scale-95 lg:inline-flex"
+        >
+          <Plus className="h-5 w-5" />
+          Check in
+        </Link>
+      </div>
 
       {/* Friends row */}
       <div className="no-scrollbar flex gap-4 overflow-x-auto px-4 pb-5 sm:px-6 lg:px-0">
