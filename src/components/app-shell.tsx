@@ -50,14 +50,6 @@ function DesktopSidebar() {
           </Link>
         ))}
       </nav>
-      <Link
-        to="/check-in"
-        search={{ restaurant: undefined }}
-        className="mt-4 flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lift transition-transform active:scale-95"
-      >
-        <Plus className="h-5 w-5" />
-        Check in
-      </Link>
     </aside>
   );
 }

@@ -35,6 +35,7 @@ use the editor.
 
 - App state lives in a single React context (`src/lib/store.tsx`) backed by a pure reducer (`src/lib/store-reducer.ts`) seeded from `src/lib/mock-data.ts`; swap these for real data calls when a backend is added, keeping components unchanged.
 - Sample data relative times are computed against a fixed reference time so server and browser render identical text (avoids hydration mismatches).
-- The shared layout is `AppShell`, mounted once in `__root.tsx` around `<Outlet />`; mobile (<lg) gets a top header and bottom navigation, desktop (lg+) gets a left sidebar with logo, nav links and a check-in button, and mobile content pages reserve bottom space so the nav never hides their final controls.
+- The shared layout is `AppShell`, mounted once in `__root.tsx` around `<Outlet />`; mobile (<lg) gets a top header and bottom navigation, desktop (lg+) gets a left sidebar with logo and nav links only, and mobile content pages reserve bottom space so the nav never hides their final controls.
+- The desktop check-in entry point is a button at the top of the feed page, beside the page heading; keep it out of the sidebar.
 - Discover uses a viewport-height AppShell variant with no right rail; Mapbox GL is lazy-loaded behind ClientOnly and uses only the connector's public browser token, keeping check-in data in the shared frontend store.
 - Pages fill the window width instead of sitting in a centered max-width column; keep post photos in a height-capped box (not an aspect-ratio box) so a full-width card stays viewable without shrinking its width.
