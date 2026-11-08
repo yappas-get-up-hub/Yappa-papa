@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Check, Pencil, ThumbsDown, ThumbsUp, X } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import type { User } from "@/lib/types";
 
 export function ProfileFavorites({ user }: { user: User }) {
+  const headingId = useId();
   const { state, me, getRestaurant, setProfileFavorites, reactToFavorite, getUser } = useStore();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
@@ -18,9 +19,9 @@ export function ProfileFavorites({ user }: { user: User }) {
   const canReact = !isMe && (me.following.includes(user.id) || user.following.includes(me.id));
 
   return (
-    <section className="mt-6" aria-labelledby="profile-favorites-heading">
+    <section className="mt-6 lg:mt-0" aria-labelledby={headingId}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="profile-favorites-heading" className="font-display text-2xl font-semibold">Top three</h2>
+        <h2 id={headingId} className="font-display text-2xl font-semibold">Top three</h2>
         {isMe && !editing && <Button variant="ghost" size="icon-sm" aria-label="Edit top three" title="Edit top three" onClick={() => { setDraft([...favorites]); setEditing(true); }}><Pencil /></Button>}
         {editing && <div className="flex gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Cancel editing" title="Cancel" onClick={() => setEditing(false)}><X /></Button>

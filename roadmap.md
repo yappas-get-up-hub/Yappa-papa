@@ -1,7 +1,7 @@
 # Profile favorites
 - [x] Add editable top-three visited restaurants to profiles.
 - [x] Add friend likes and dislikes using frontend state.
-- [ ] Test rules and verify profile flows.
+- [x] Test rules and verify profile flows.
 - [x] Correct the reported index-signature property access in the profile test.
 
 # Feed composer
@@ -11,3 +11,7 @@
 # Profile navigation
 - [x] Move Friends into a page opened from You, removing its main navigation entry.
 - [x] Remove the People you may know recommendations.
+
+# Profile right column
+- [x] Move Top three to the desktop right column and preserve the mobile placement.
+- [x] Verify favorites editing and friend reactions in the new layout.

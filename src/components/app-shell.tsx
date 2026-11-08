@@ -3,6 +3,7 @@ import { Bookmark, Compass, Home, Plus, User as UserIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
+import { ProfileFavorites } from "@/components/profile-favorites";
 import { UserAvatar } from "@/components/user-avatar";
 import { restaurantStats, timeAgo } from "@/lib/format";
 import { useStore } from "@/lib/store";
@@ -65,6 +66,16 @@ function MobileHeader() {
 
 function RightRail() {
   const { state, me, getUser, getRestaurant } = useStore();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const profileUser = pathname === "/profile" ? me : pathname.startsWith("/u/") ? getUser(decodeURIComponent(pathname.slice(3))) : undefined;
+
+  if (profileUser) {
+    return (
+      <aside aria-label="Profile favorites" className="sticky top-0 hidden h-screen w-80 shrink-0 overflow-y-auto py-8 no-scrollbar lg:block">
+        <ProfileFavorites user={profileUser} />
+      </aside>
+    );
+  }
 
   const latestByFriend = me.following
     .map((id) => state.checkIns.find((c) => c.userId === id))

@@ -32,6 +32,7 @@ use the editor.
 ## Project rules
 
 - Profile favorites and per-restaurant friend reactions live in the shared reducer; only visited restaurants can be selected, so profile controls remain ready for a future data provider.
+- Profile routes use AppShell's desktop right rail for the shared ProfileFavorites component; the main profile renders it only on mobile, keeping the same favorites and reactions on both layouts.
 
 - App state lives in a single React context (`src/lib/store.tsx`) backed by a pure reducer (`src/lib/store-reducer.ts`) seeded from `src/lib/mock-data.ts`; swap these for real data calls when a backend is added, keeping components unchanged.
 - Sample data relative times are computed against a fixed reference time so server and browser render identical text (avoids hydration mismatches).
