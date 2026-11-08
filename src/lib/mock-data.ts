@@ -32,6 +32,7 @@ export const users: User[] = [
   },
   {
     id: "priya",
+    birthday: "11-12",
     name: "Priya Shah",
     handle: "priyaplates",
     bio: "Pasta purist. Will cross boroughs for good bread.",
@@ -41,6 +42,7 @@ export const users: User[] = [
   },
   {
     id: "jonah",
+    birthday: "11-19",
     name: "Jonah Becker",
     handle: "jonahb",
     bio: "Taco cartographer. Natural wine apologist.",
@@ -50,6 +52,7 @@ export const users: User[] = [
   },
   {
     id: "sofia",
+    birthday: "12-03",
     name: "Sofia Marchetti",
     handle: "sofiam",
     bio: "Food writer. Pizza is a personality.",
@@ -59,6 +62,7 @@ export const users: User[] = [
   },
   {
     id: "kenji",
+    birthday: "01-08",
     name: "Kenji Watanabe",
     handle: "kenji.w",
     bio: "Counter seats only. Ramen > everything.",
@@ -68,6 +72,7 @@ export const users: User[] = [
   },
   {
     id: "leila",
+    birthday: "12-15",
     name: "Leila Haddad",
     handle: "leilah",
     bio: "Brunch committee chair. Mezze maximalist.",
@@ -77,6 +82,7 @@ export const users: User[] = [
   },
   {
     id: "marcus",
+    birthday: "02-21",
     name: "Marcus Bell",
     handle: "marcusb",
     bio: "Steak, martinis, and long dinners.",

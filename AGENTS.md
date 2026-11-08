@@ -36,6 +36,7 @@ use the editor.
 
 - App state lives in a single React context (`src/lib/store.tsx`) backed by a pure reducer (`src/lib/store-reducer.ts`) seeded from `src/lib/mock-data.ts`; swap these for real data calls when a backend is added, keeping components unchanged.
 - Sample data relative times are computed against a fixed reference time so server and browser render identical text (avoids hydration mismatches).
+- Upcoming birthdays derive from optional month/day fields on shared users and the same fixed sample clock; a pure helper handles annual ordering without introducing separate data state.
 - The shared layout is `AppShell`, mounted once in `__root.tsx` around `<Outlet />`; mobile (<lg) gets a top header and bottom navigation, desktop (lg+) gets a left sidebar with logo and nav links only, and mobile content pages reserve bottom space so the nav never hides their final controls.
 - Friends remains a separate route reached from the current user's profile with an explicit return link, keeping secondary navigation out of AppShell.
 - The feed check-in entry point is a dedicated composer beneath the filters; it passes text and location to the existing check-in form through validated search parameters so posting keeps the shared reducer flow. Keep it out of the sidebar.

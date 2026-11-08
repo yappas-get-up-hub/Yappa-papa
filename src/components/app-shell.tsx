@@ -5,7 +5,9 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { ProfileFavorites } from "@/components/profile-favorites";
 import { UserAvatar } from "@/components/user-avatar";
+import { upcomingBirthdays } from "@/lib/birthdays";
 import { restaurantStats, timeAgo } from "@/lib/format";
+import { REFERENCE_NOW } from "@/lib/mock-data";
 import { useStore } from "@/lib/store";
 
 const NAV = [
@@ -79,10 +81,14 @@ function RightRail() {
   }
 
   const latestByFriend = me.following
-    .map((id) => state.checkIns.find((c) => c.userId === id))
-    .filter(Boolean)
-    .sort((a, b) => b!.createdAt.localeCompare(a!.createdAt))
+    .flatMap((id) => {
+      const checkIn = state.checkIns.find((c) => c.userId === id);
+      return checkIn ? [checkIn] : [];
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 5);
+
+  const birthdays = upcomingBirthdays(state.users, me.following, REFERENCE_NOW).slice(0, 5);
 
   const trending = [...state.restaurants]
     .map((r) => ({ r, stats: restaurantStats(state.checkIns, r.id) }))
@@ -92,14 +98,33 @@ function RightRail() {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-80 shrink-0 space-y-6 overflow-y-auto py-8 no-scrollbar xl:block">
-      <section className="rounded-3xl bg-paper p-5 shadow-soft">
+      {pathname === "/" ? (
+        <section aria-label="Upcoming birthdays" className="p-5">
+          <h2 className="text-xl font-semibold">Upcoming birthdays</h2>
+          <ul className="mt-4 space-y-4">
+            {birthdays.map(({ user, date, daysAway }) => (
+              <li key={user.id}>
+                <Link to="/u/$userId" params={{ userId: user.id }} className="flex items-center gap-3">
+                  <UserAvatar user={user} size="sm" />
+                  <div className="min-w-0 flex-1 text-sm leading-snug">
+                    <p className="truncate font-semibold">{user.name}</p>
+                    <p className="text-xs text-muted-foreground">{daysAway === 0 ? "Today" : daysAway === 1 ? "Tomorrow" : new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {birthdays.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No upcoming birthdays.</p>}
+        </section>
+      ) : <section className="rounded-3xl bg-paper p-5 shadow-soft">
         <h2 className="text-xl font-semibold">Friends lately</h2>
         <ul className="mt-4 space-y-4">
           {latestByFriend.map((c) => {
-            const u = getUser(c!.userId)!;
-            const r = getRestaurant(c!.restaurantId)!;
+            const u = getUser(c.userId);
+            const r = getRestaurant(c.restaurantId);
+            if (!u || !r) return null;
             return (
-              <li key={c!.id} className="flex items-center gap-3">
+              <li key={c.id} className="flex items-center gap-3">
                 <Link to="/u/$userId" params={{ userId: u.id }}>
                   <UserAvatar user={u} size="sm" />
                 </Link>
@@ -115,10 +140,10 @@ function RightRail() {
                       {r.name}
                     </Link>
                   </p>
-                  <p className="text-xs text-muted-foreground">{timeAgo(c!.createdAt)}</p>
+                  <p className="text-xs text-muted-foreground">{timeAgo(c.createdAt)}</p>
                 </div>
                 <img
-                  src={c!.photos[0] ?? r.image}
+                  src={c.photos[0] ?? r.image}
                   alt=""
                   loading="lazy"
                   width={1024}
@@ -129,7 +154,7 @@ function RightRail() {
             );
           })}
         </ul>
-      </section>
+      </section>}
 
       <section className="rounded-3xl bg-paper p-5 shadow-soft">
         <h2 className="text-xl font-semibold">Trending with friends</h2>
