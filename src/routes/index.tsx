@@ -1,13 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Star } from "lucide-react";
-import { useState } from "react";
 
 import { CheckInCard } from "@/components/checkin-card";
 import { FeedComposer } from "@/components/feed-composer";
-import { PageHeader } from "@/components/page-header";
 import { UserAvatar } from "@/components/user-avatar";
 import { useStore } from "@/lib/store";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,27 +19,22 @@ export const Route = createFileRoute("/")({
   component: FeedPage,
 });
 
-type Filter = "following" | "everyone" | "top";
-
 function FeedPage() {
   const { state, me, getUser } = useStore();
-  const [filter, setFilter] = useState<Filter>("following");
 
   const circle = new Set([me.id, ...me.following]);
-  let items = state.checkIns;
-  if (filter === "following") items = items.filter((c) => circle.has(c.userId));
-  if (filter === "top") items = items.filter((c) => c.rating >= 4.5);
+  const items = state.checkIns.filter((c) => circle.has(c.userId));
 
   const storyUsers = Array.from(
     new Set(state.checkIns.filter((c) => me.following.includes(c.userId)).map((c) => c.userId)),
   )
-    .map((id) => getUser(id)!)
-    .filter(Boolean);
+    .flatMap((id) => {
+      const user = getUser(id);
+      return user ? [user] : [];
+    });
 
   return (
     <div>
-      <PageHeader eyebrow="Your table" title={<>Where everyone's <em className="text-primary">eating</em></>} />
-
       {/* Friends row */}
       <div className="no-scrollbar flex gap-4 overflow-x-auto px-4 pb-5 sm:px-6 lg:px-0">
         {storyUsers.map((u) => (
@@ -63,33 +54,6 @@ function FeedPage() {
             </span>
           </Link>
         ))}
-      </div>
-
-      {/* Filter */}
-      <div className="sticky top-14 z-20 bg-background/90 px-4 py-2 backdrop-blur-md sm:px-6 lg:top-0 lg:px-0">
-        <div className="inline-flex rounded-full bg-muted p-1" role="tablist" aria-label="Feed filter">
-          {(
-            [
-              ["following", "Friends"],
-              ["everyone", "Everyone"],
-              ["top", "Top rated"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={filter === key}
-              onClick={() => setFilter(key)}
-              className={cn(
-                "flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-semibold transition-all",
-                filter === key ? "bg-muted text-foreground shadow-soft" : "text-muted-foreground",
-              )}
-            >
-              {key === "top" && <Star className="h-3.5 w-3.5" fill="currentColor" strokeWidth={0} />}
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className="space-y-6 px-3 pt-3 sm:px-6 lg:px-0">
