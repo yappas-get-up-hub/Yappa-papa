@@ -1,9 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bookmark, Compass, Home, Plus, User as UserIcon } from "lucide-react";
+import { Bookmark, Compass, Home, Pencil, Plus, User as UserIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
 import { ProfileFavorites } from "@/components/profile-favorites";
+import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { upcomingBirthdays } from "@/lib/birthdays";
 import { restaurantStats, timeAgo } from "@/lib/format";
@@ -56,6 +57,12 @@ function DesktopSidebar() {
           </Link>
         ))}
       </nav>
+      <Button asChild variant="ghost" className="h-auto justify-start gap-3 rounded-full px-4 py-2.5 text-[0.95rem] text-muted-foreground" >
+        <Link to="/profile" activeProps={{ className: "bg-muted text-foreground font-semibold" }}>
+          <Pencil className="h-5 w-5" />
+          Personal details
+        </Link>
+      </Button>
     </aside>
   );
 }
