@@ -19,5 +19,5 @@
 - [x] Verify favorites editing and friend reactions in the new layout.
 
 # Feed birthdays
-- [ ] Replace Friends lately on the feed with upcoming friend birthdays from sample data.
-- [ ] Verify birthday ordering and the feed right column.
+- [x] Replace Friends lately on the feed with upcoming friend birthdays from sample data.
+- [x] Verify birthday ordering and the feed right column.
