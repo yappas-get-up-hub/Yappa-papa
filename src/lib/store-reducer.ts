@@ -1,4 +1,6 @@
-import type { AppState, AspectRatings, CheckIn } from "./types";
+import type { AppState, AspectRatings, CheckIn, User } from "./types";
+
+export type ProfileDetails = Pick<User, "name" | "handle" | "bio" | "city" | "birthDate">;
 
 export interface NewCheckInInput {
   restaurantId: string;
@@ -11,6 +13,7 @@ export interface NewCheckInInput {
 }
 
 export type Action =
+  | { type: "updateProfile"; details: ProfileDetails }
   | { type: "addCheckIn"; input: NewCheckInInput; id: string; createdAt: string }
   | { type: "toggleLike"; checkInId: string }
   | { type: "addComment"; checkInId: string; text: string; id: string; createdAt: string }
@@ -22,6 +25,16 @@ export type Action =
 export function reducer(state: AppState, action: Action): AppState {
   const me = state.currentUserId;
   switch (action.type) {
+    case "updateProfile": {
+      const name = action.details.name.trim();
+      const handle = action.details.handle.trim().replace(/^@/, "");
+      if (!name || !handle) return state;
+      return { ...state, users: state.users.map((user) => user.id === me ? {
+        ...user, ...action.details, name, handle, bio: action.details.bio.trim(), city: action.details.city.trim(),
+        birthDate: action.details.birthDate || undefined,
+        birthday: action.details.birthDate ? action.details.birthDate.slice(5) : undefined,
+      } : user) };
+    }
     case "setProfileFavorites": {
       const visited = new Set(state.checkIns.filter((c) => c.userId === me).map((c) => c.restaurantId));
       const ids = action.restaurantIds;

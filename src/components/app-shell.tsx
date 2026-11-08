@@ -27,7 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className={isMap ? "flex w-full" : "flex w-full gap-8 px-0 lg:px-6"}>
         <DesktopSidebar />
         <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pt-8"}>{children}</main>
-        {!isMap && pathname !== "/friends" && <RightRail />}
+        {!isMap && pathname !== "/friends" && pathname !== "/profile" && <RightRail />}
       </div>
       <MobileNav />
     </div>

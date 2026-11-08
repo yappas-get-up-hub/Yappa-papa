@@ -43,4 +43,4 @@ use the editor.
 - Discover uses a viewport-height AppShell variant with no right rail; Mapbox GL is lazy-loaded behind ClientOnly and uses only the connector's public browser token, keeping check-in data in the shared frontend store.
 - Pages fill the window width instead of sitting in a centered max-width column; keep post photos in a height-capped box (not an aspect-ratio box) so a full-width card stays viewable without shrinking its width.
 - PhotoCarousel opts into a shared Radix-dialog PhotoViewer on the feed, keeping full-image viewing separate from inline photo sizing and other pages.
-- All profile navigation uses the shared userSlug helper and the /users/$userSlug route; legacy profile routes redirect to it so stored links remain usable.
+- Diary navigation uses the shared userSlug helper and /users/$userSlug; /u/$userId redirects to it, while /profile edits current-user details through the shared reducer.
