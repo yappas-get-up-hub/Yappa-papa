@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { upcomingBirthdays } from "../lib/birthdays";
 import type { User } from "../lib/types";
 
-const user = (id: string, birthday?: string): User => ({ id, birthday, name: id, handle: id, bio: "", city: "", tone: 1, following: [] });
+const user = (id: string, birthday?: string): User => ({ id, ...(birthday ? { birthday } : {}), name: id, handle: id, bio: "", city: "", tone: 1, following: [] });
 
 describe("upcoming friend birthdays", () => {
   it("includes followed friends with dates and sorts nearest first", () => {
