@@ -39,7 +39,7 @@ export function FeedComposer() {
           value={review}
           onChange={(event) => setReview(event.target.value.slice(0, 500))}
           maxLength={500}
-          className="h-10 min-w-0 flex-1 rounded-lg bg-muted/60 px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-10 min-w-0 flex-1 rounded-lg bg-background px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
         <Popover open={locationOpen} onOpenChange={setLocationOpen}>
           <PopoverTrigger asChild>
