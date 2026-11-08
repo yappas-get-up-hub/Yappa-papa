@@ -10,7 +10,7 @@ import { useStore } from "@/lib/store";
 import type { CheckIn } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function CheckInCard({ checkIn, index = 0, potatoRating = false }: { checkIn: CheckIn; index?: number; potatoRating?: boolean }) {
+export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDishTags = false }: { checkIn: CheckIn; index?: number; potatoRating?: boolean; hideDishTags?: boolean }) {
   const { getUser, getRestaurant, me, toggleLike, toggleSave, isSaved, addComment } = useStore();
   const user = getUser(checkIn.userId);
   const restaurant = getRestaurant(checkIn.restaurantId);
@@ -151,7 +151,7 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false }: { chec
         </dl>
         </div>
 
-        {checkIn.dishes.length > 0 && (
+        {!hideDishTags && checkIn.dishes.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {checkIn.dishes.map((d) => (
               <span
