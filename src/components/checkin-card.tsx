@@ -10,7 +10,7 @@ import { useStore } from "@/lib/store";
 import type { CheckIn } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDishTags = false }: { checkIn: CheckIn; index?: number; potatoRating?: boolean; hideDishTags?: boolean }) {
+export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDishTags = false, enablePhotoViewer = false }: { checkIn: CheckIn; index?: number; potatoRating?: boolean; hideDishTags?: boolean; enablePhotoViewer?: boolean }) {
   const { getUser, getRestaurant, me, toggleLike, toggleSave, isSaved, addComment } = useStore();
   const user = getUser(checkIn.userId);
   const restaurant = getRestaurant(checkIn.restaurantId);
@@ -63,6 +63,7 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDish
         photos={checkIn.photos}
         alt={`${restaurant.name} by ${user.name}`}
         className="h-[52dvh] sm:h-[56dvh]"
+        enableFullView={enablePhotoViewer}
         onDoubleTap={() => !liked && like()}
       />
 
