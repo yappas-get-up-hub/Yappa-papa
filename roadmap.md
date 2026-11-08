@@ -21,3 +21,7 @@
 # Feed birthdays
 - [x] Replace Friends lately on the feed with upcoming friend birthdays from sample data.
 - [x] Verify birthday ordering and the feed right column.
+
+# Profile addresses
+- [ ] Use name-based profile addresses and update all profile links.
+- [ ] Verify You, friends, old links, and profile favorites.

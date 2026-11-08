@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 
-import { ProfileView } from "@/components/profile-view";
+import { userSlug } from "@/lib/user-slug";
 import { useStore } from "@/lib/store";
 
 export const Route = createFileRoute("/profile")({
@@ -19,5 +19,5 @@ export const Route = createFileRoute("/profile")({
 
 function MyProfile() {
   const { me } = useStore();
-  return <ProfileView user={me} />;
+  return <Navigate to="/users/$userSlug" params={{ userSlug: userSlug(me) }} replace />;
 }

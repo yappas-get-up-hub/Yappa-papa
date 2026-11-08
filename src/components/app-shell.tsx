@@ -9,12 +9,13 @@ import { upcomingBirthdays } from "@/lib/birthdays";
 import { restaurantStats, timeAgo } from "@/lib/format";
 import { REFERENCE_NOW } from "@/lib/mock-data";
 import { useStore } from "@/lib/store";
+import { userSlug } from "@/lib/user-slug";
 
 const NAV = [
   { to: "/", label: "Feed", icon: Home, exact: true },
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
-  { to: "/profile", label: "You", icon: UserIcon, exact: false },
+  { to: "/users/$userSlug", label: "You", icon: UserIcon, exact: true },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -34,6 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function DesktopSidebar() {
+  const { me } = useStore();
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border/60 py-3 pr-6 lg:flex">
       <Link to="/" aria-label="Yappas home" className="px-1">
@@ -44,6 +46,7 @@ function DesktopSidebar() {
           <Link
             key={to}
             to={to}
+            params={{ userSlug: userSlug(me) }}
             activeOptions={{ exact }}
             className="flex items-center gap-3 rounded-full px-4 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             activeProps={{ className: "bg-muted text-foreground font-semibold shadow-soft" }}
@@ -70,7 +73,7 @@ function MobileHeader() {
 function RightRail() {
   const { state, me, getUser, getRestaurant } = useStore();
   const pathname = useLocation({ select: (location) => location.pathname });
-  const profileUser = pathname === "/profile" ? me : pathname.startsWith("/u/") ? getUser(decodeURIComponent(pathname.slice(3))) : undefined;
+  const profileUser = pathname.startsWith("/users/") ? state.users.find((user) => userSlug(user) === pathname.slice(7)) : pathname === "/profile" ? me : pathname.startsWith("/u/") ? getUser(decodeURIComponent(pathname.slice(3))) : undefined;
 
   if (profileUser) {
     return (
@@ -104,7 +107,7 @@ function RightRail() {
           <ul className="mt-4 space-y-4">
             {birthdays.map(({ user, date, daysAway }) => (
               <li key={user.id}>
-                <Link to="/u/$userId" params={{ userId: user.id }} className="flex items-center gap-3">
+                <Link to="/users/$userSlug" params={{ userSlug: userSlug(user) }} className="flex items-center gap-3">
                   <UserAvatar user={user} size="sm" />
                   <div className="min-w-0 flex-1 text-sm leading-snug">
                     <p className="truncate font-semibold">{user.name}</p>
@@ -125,7 +128,7 @@ function RightRail() {
             if (!u || !r) return null;
             return (
               <li key={c.id} className="flex items-center gap-3">
-                <Link to="/u/$userId" params={{ userId: u.id }}>
+                <Link to="/users/$userSlug" params={{ userSlug: userSlug(u) }}>
                   <UserAvatar user={u} size="sm" />
                 </Link>
                 <div className="min-w-0 flex-1 text-sm leading-snug">
@@ -185,6 +188,7 @@ function RightRail() {
 }
 
 function MobileNav() {
+  const { me } = useStore();
   const items = NAV;
   const left = items.slice(0, 2);
   const right = items.slice(2);
@@ -192,6 +196,7 @@ function MobileNav() {
     <Link
       key={to}
       to={to}
+      params={{ userSlug: userSlug(me) }}
       activeOptions={{ exact }}
       className="flex flex-1 flex-col items-center gap-1 py-2 text-[0.68rem] font-medium text-muted-foreground transition-colors"
       activeProps={{ className: "text-foreground font-semibold" }}

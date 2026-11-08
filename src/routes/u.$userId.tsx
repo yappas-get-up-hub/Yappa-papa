@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 
-import { ProfileView } from "@/components/profile-view";
+import { userSlug } from "@/lib/user-slug";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 
@@ -32,5 +32,5 @@ function UserProfile() {
       </div>
     );
   }
-  return <ProfileView user={user} />;
+  return <Navigate to="/users/$userSlug" params={{ userSlug: userSlug(user) }} replace />;
 }

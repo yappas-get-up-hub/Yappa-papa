@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { restaurantStats, timeAgo } from "@/lib/format";
 import { useStore } from "@/lib/store";
+import { userSlug } from "@/lib/user-slug";
 
 const DiscoverMap = lazy(() => import("@/components/discover-map"));
 
@@ -98,7 +99,7 @@ function DiscoverPage() {
                 if (!user) return null;
                 return (
                   <li key={visit.id} className="flex items-center gap-3 py-2">
-                    <Link to="/u/$userId" params={{ userId: user.id }} className="flex min-w-0 flex-1 items-center gap-3 hover:text-primary">
+                    <Link to="/users/$userSlug" params={{ userSlug: userSlug(user) }} className="flex min-w-0 flex-1 items-center gap-3 hover:text-primary">
                       <UserAvatar user={user} size="sm" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{user.id === me.id ? `${user.name} (you)` : user.name}</p>

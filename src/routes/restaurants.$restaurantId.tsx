@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { ASPECTS, formatDate, priceLabel, restaurantStats } from "@/lib/format";
 import { useStore } from "@/lib/store";
+import { userSlug } from "@/lib/user-slug";
 import type { User } from "@/lib/types";
 
 export const Route = createFileRoute("/restaurants/$restaurantId")({
@@ -135,8 +136,8 @@ function RestaurantPage() {
               {friendVisitors.map((u) => (
                 <Link
                   key={u.id}
-                  to="/u/$userId"
-                  params={{ userId: u.id }}
+                  to="/users/$userSlug"
+                  params={{ userSlug: userSlug(u) }}
                   className="flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3.5 shadow-soft"
                 >
                   <UserAvatar user={u} size="sm" />
@@ -177,7 +178,7 @@ function RestaurantPage() {
               if (!u) return null;
               return (
                 <li key={v.id} className="flex gap-3 py-5">
-                  <Link to="/u/$userId" params={{ userId: u.id }}>
+                  <Link to="/users/$userSlug" params={{ userSlug: userSlug(u) }}>
                     <UserAvatar user={u} size="md" />
                   </Link>
                   <div className="min-w-0 flex-1 space-y-1.5">
