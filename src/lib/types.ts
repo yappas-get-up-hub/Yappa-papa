@@ -10,8 +10,8 @@ export interface User {
   city: string;
   tone: 1 | 2 | 3 | 4 | 5 | 6;
   following: string[];
-  birthday?: string;
-  birthDate?: string;
+  birthday?: string | undefined;
+  birthDate?: string | undefined;
 }
 
 export interface Restaurant {
