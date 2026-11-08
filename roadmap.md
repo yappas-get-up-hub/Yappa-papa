@@ -8,7 +8,7 @@
 - [x] Replace the heading button with a text and location composer beneath the feed filters.
 - [x] Preserve the draft in the check-in form and verify desktop/mobile flows.
 - [x] Place the text field and icon-only controls on one row.
-- [ ] Match the text field background to the check-in card.
+- [x] Match the text field background to the check-in card.
 
 # Profile navigation
 - [x] Move Friends into a page opened from You, removing its main navigation entry.
