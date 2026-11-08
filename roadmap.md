@@ -9,5 +9,5 @@
 - [x] Preserve the draft in the check-in form and verify desktop/mobile flows.
 
 # Profile navigation
-- [ ] Move Friends into a page opened from You, removing its main navigation entry.
-- [ ] Remove the recommendation link.
+- [x] Move Friends into a page opened from You, removing its main navigation entry.
+- [x] Remove the People you may know recommendations.
