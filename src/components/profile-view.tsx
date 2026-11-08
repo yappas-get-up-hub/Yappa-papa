@@ -44,7 +44,7 @@ export function ProfileView({ user }: { user: User }) {
             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
               <MapPin className="h-3 w-3" /> {user.city}
             </p>
-            {isMe && <Button asChild variant="link" size="sm" className="mt-2 px-0"><Link to="/profile"><Pencil /> Personal details</Link></Button>}
+            {isMe && <Button asChild variant="link" size="sm" className="mt-2 px-0 lg:hidden"><Link to="/profile"><Pencil /> Personal details</Link></Button>}
           </div>
         </div>
         <p className="mt-4 font-display text-lg italic leading-snug text-foreground/85">{user.bio}</p>
