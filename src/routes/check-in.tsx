@@ -27,8 +27,9 @@ const RATING_WORDS: Record<number, string> = {
 };
 
 export const Route = createFileRoute("/check-in")({
-  validateSearch: (search: Record<string, unknown>): { restaurant?: string | undefined } => ({
+  validateSearch: (search: Record<string, unknown>): { restaurant?: string | undefined; review?: string | undefined } => ({
     restaurant: typeof search["restaurant"] === "string" ? search["restaurant"] : undefined,
+    review: typeof search["review"] === "string" ? search["review"].slice(0, 500) : undefined,
   }),
   head: () => ({
     meta: [
@@ -53,7 +54,7 @@ function CheckInPage() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [rating, setRating] = useState(0);
   const [aspects, setAspects] = useState<AspectRatings>({ food: 0, service: 0, atmosphere: 0, value: 0 });
-  const [review, setReview] = useState("");
+  const [review, setReview] = useState(search.review ?? "");
   const [dishes, setDishes] = useState<string[]>([]);
   const [dishDraft, setDishDraft] = useState("");
   const [visitDate, setVisitDate] = useState("");
