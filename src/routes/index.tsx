@@ -60,7 +60,7 @@ function FeedPage() {
       <div className="space-y-6 px-3 pt-3 sm:px-6 lg:px-0">
         <FeedComposer />
         {items.map((c, i) => (
-          <CheckInCard key={c.id} checkIn={c} index={i} potatoRating hideDishTags enablePhotoViewer />
+          <CheckInCard key={c.id} checkIn={c} index={i} hideAspectRatings hideDishTags enablePhotoViewer />
         ))}
         {items.length === 0 && (
           <p className="py-16 text-center text-muted-foreground">Nothing here yet.</p>
