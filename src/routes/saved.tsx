@@ -26,11 +26,7 @@ function SavedPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Saved" title={<>Want to <em className="text-primary">go</em></>}>
-        <p className="text-muted-foreground">
-          {saved.length} {saved.length === 1 ? "place" : "places"} on your list. Checking in moves them off.
-        </p>
-      </PageHeader>
+      <PageHeader title={<>Want to <em className="text-primary">go</em></>} />
 
       <div className="space-y-4 px-4 sm:px-6 lg:px-0">
         {saved.map((r) => {
