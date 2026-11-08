@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserAvatar } from "@/components/user-avatar";
 import { useStore } from "@/lib/store";
 
@@ -29,7 +28,6 @@ export function FeedComposer() {
         navigate({ to: "/check-in", search: { restaurant: restaurantId, review: review.trim() || undefined } });
       }}
     >
-      <TooltipProvider delayDuration={200}>
       <div className="flex items-center gap-2 sm:gap-3">
         <UserAvatar user={me} size="sm" />
         <input
@@ -43,16 +41,9 @@ export function FeedComposer() {
         />
         <Popover open={locationOpen} onOpenChange={setLocationOpen}>
           <PopoverTrigger asChild>
-            <span className="shrink-0">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button type="button" variant={restaurant ? "secondary" : "ghost"} size="icon" className="text-primary" aria-label={restaurant ? `Change location: ${restaurant.name}` : "Check in at a location"}>
-                    <MapPin />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{restaurant ? restaurant.name : "Check in at a location"}</TooltipContent>
-              </Tooltip>
-            </span>
+            <Button type="button" variant={restaurant ? "secondary" : "ghost"} size="icon" className="shrink-0 text-primary" aria-label={restaurant ? `Change location: ${restaurant.name}` : "Check in at a location"} title={restaurant ? `Change location: ${restaurant.name}` : "Check in at a location"}>
+              <MapPin />
+            </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-80 max-w-[calc(100vw-32px)] p-0">
             {restaurant && (
@@ -76,14 +67,8 @@ export function FeedComposer() {
             </div>
           </PopoverContent>
         </Popover>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button type="submit" size="icon" className="shrink-0" aria-label="Continue check-in"><ArrowRight /></Button>
-          </TooltipTrigger>
-          <TooltipContent>Continue check-in</TooltipContent>
-        </Tooltip>
+        <Button type="submit" size="icon" className="shrink-0" aria-label="Continue check-in" title="Continue check-in"><ArrowRight /></Button>
       </div>
-      </TooltipProvider>
     </form>
   );
 }
