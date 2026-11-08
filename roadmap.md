@@ -23,9 +23,9 @@
 - [x] Verify birthday ordering and the feed right column.
 
 # Profile addresses
-- [ ] Use name-based profile addresses and update all profile links.
-- [ ] Verify You, friends, old links, and profile favorites.
+- [x] Use name-based profile addresses and update all profile links.
+- [x] Verify You, friends, old links, and profile favorites.
 
 # Personal details
-- [ ] Make /profile a personal-details page with birthday, location, and existing user information.
-- [ ] Connect editing to shared local state and verify saved details.
+- [x] Make /profile a personal-details page with birthday, location, and existing user information.
+- [x] Connect editing to shared local state and verify saved details.
