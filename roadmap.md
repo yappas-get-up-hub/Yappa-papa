@@ -17,3 +17,7 @@
 # Profile right column
 - [x] Move Top three to the desktop right column and preserve the mobile placement.
 - [x] Verify favorites editing and friend reactions in the new layout.
+
+# Feed birthdays
+- [x] Replace Friends lately on the feed with upcoming friend birthdays from sample data.
+- [x] Verify birthday ordering and the feed right column.
