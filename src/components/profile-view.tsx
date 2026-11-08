@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BookOpen, ChevronRight, Grid3x3, MapPin, MessageSquareQuote, Users } from "lucide-react";
+import { BookOpen, Grid3x3, MapPin, MessageSquareQuote } from "lucide-react";
 import { useState } from "react";
 
 import { CheckInCard } from "@/components/checkin-card";
@@ -65,11 +65,9 @@ export function ProfileView({ user }: { user: User }) {
         )}
 
         {isMe && (
-          <Button asChild variant="ghost" className="mt-4 h-12 w-full justify-start rounded-lg border-b border-border px-0">
+          <Button asChild variant="link" className="mt-4 h-auto rounded-none p-0 text-foreground shadow-none">
             <Link to="/friends">
-              <Users className="text-primary" />
-              <span className="flex-1 text-left">Friends · {me.following.length}</span>
-              <ChevronRight />
+              Friends · {me.following.length}
             </Link>
           </Button>
         )}
