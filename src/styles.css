@@ -5,13 +5,13 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Yappas design system — warm editorial food journal.
- * Cream paper, charcoal ink, terracotta + sage accents.
+ * Yappas design system — simple sans-serif restaurant journal.
+ * White background, charcoal ink, terracotta + sage accents.
  * All colors in oklch.
  */
 
 @theme inline {
-  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-display: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -148,8 +148,15 @@
   h4 {
     font-family: var(--font-display);
     font-optical-sizing: auto;
-    letter-spacing: -0.015em;
+    letter-spacing: 0;
   }
+}
+
+/* Keep emphasis and legacy display classes upright throughout the app. */
+em,
+i,
+.italic {
+  font-style: normal;
 }
 
 @utility font-display {
