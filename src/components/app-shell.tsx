@@ -35,11 +35,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function DesktopSidebar() {
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border/60 py-8 pr-6 lg:flex">
-      <Link to="/" aria-label="Yappas home" className="px-3">
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border/60 py-3 pr-6 lg:flex">
+      <Link to="/" aria-label="Yappas home" className="px-1">
         <Logo />
       </Link>
-      <nav aria-label="Main" className="mt-8 flex flex-1 flex-col gap-1">
+      <nav aria-label="Main" className="mt-3 flex flex-1 flex-col gap-1">
         {NAV.map(({ to, label, icon: Icon, exact }) => (
           <Link
             key={to}
