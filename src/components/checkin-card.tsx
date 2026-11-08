@@ -10,7 +10,7 @@ import { useStore } from "@/lib/store";
 import type { CheckIn } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function CheckInCard({ checkIn, index = 0 }: { checkIn: CheckIn; index?: number }) {
+export function CheckInCard({ checkIn, index = 0, potatoRating = false }: { checkIn: CheckIn; index?: number; potatoRating?: boolean }) {
   const { getUser, getRestaurant, me, toggleLike, toggleSave, isSaved, addComment } = useStore();
   const user = getUser(checkIn.userId);
   const restaurant = getRestaurant(checkIn.restaurantId);
@@ -108,7 +108,19 @@ export function CheckInCard({ checkIn, index = 0 }: { checkIn: CheckIn; index?: 
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Stars value={checkIn.rating} size={16} />
+          {potatoRating ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold">Pappa score</span>
+              <span className="inline-flex shrink-0 items-center gap-0.5" role="img" aria-label={`Pappa score: ${checkIn.rating} out of 5`}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <span key={i} className="relative inline-block h-5 w-5 text-base leading-5" aria-hidden="true">
+                    <span className="absolute inset-0 opacity-25 grayscale">🥔</span>
+                    <span className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap" style={{ width: `${Math.max(0, Math.min(1, checkIn.rating - i)) * 100}%` }}>🥔</span>
+                  </span>
+                ))}
+              </span>
+            </div>
+          ) : <Stars value={checkIn.rating} size={16} />}
           <span className="font-display text-base font-semibold tabular-nums">
             {checkIn.rating.toFixed(1)}
           </span>
