@@ -11,3 +11,7 @@
 # Profile navigation
 - [x] Move Friends into a page opened from You, removing its main navigation entry.
 - [x] Remove the People you may know recommendations.
+
+# Profile right column
+- [ ] Move Top three to the desktop right column and preserve the mobile placement.
+- [ ] Verify favorites editing and friend reactions in the new layout.
