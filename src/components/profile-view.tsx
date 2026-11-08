@@ -51,17 +51,8 @@ export function ProfileView({ user }: { user: User }) {
           <ProfileFavorites user={user} />
         </div>
 
-        <div className="mt-5 flex gap-2">
-          {isMe ? (
-            <>
-              <Button asChild variant="default" className="flex-1">
-                <Link to="/check-in" search={{ restaurant: undefined }}>New check-in</Link>
-              </Button>
-              <Button asChild variant="outline" className="flex-1">
-                <Link to="/saved">Want to go · {state.saved.length}</Link>
-              </Button>
-            </>
-          ) : (
+        {!isMe && (
+          <div className="mt-5 flex gap-2">
             <Button
               variant={following ? "outline" : "ink"}
               className="flex-1"
@@ -70,8 +61,8 @@ export function ProfileView({ user }: { user: User }) {
             >
               {following ? "Following" : "Follow"}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
 
         {isMe && (
           <Button asChild variant="ghost" className="mt-4 h-12 w-full justify-start rounded-lg border-b border-border px-0">
