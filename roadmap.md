@@ -25,3 +25,7 @@
 # Profile addresses
 - [ ] Use name-based profile addresses and update all profile links.
 - [ ] Verify You, friends, old links, and profile favorites.
+
+# Personal details
+- [ ] Make /profile a personal-details page with birthday, location, and existing user information.
+- [ ] Connect editing to shared local state and verify saved details.
