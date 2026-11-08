@@ -4,6 +4,7 @@ import { CheckInCard } from "@/components/checkin-card";
 import { FeedComposer } from "@/components/feed-composer";
 import { UserAvatar } from "@/components/user-avatar";
 import { useStore } from "@/lib/store";
+import { userSlug } from "@/lib/user-slug";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,8 +41,8 @@ function FeedPage() {
         {storyUsers.map((u) => (
           <Link
             key={u.id}
-            to="/u/$userId"
-            params={{ userId: u.id }}
+            to="/users/$userSlug"
+            params={{ userSlug: userSlug(u) }}
             className="flex w-16 shrink-0 flex-col items-center gap-1.5"
           >
             <span className="story-ring rounded-full p-[2.5px]">

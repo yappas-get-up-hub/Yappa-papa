@@ -1,10 +1,11 @@
 import { createContext, useContext, useMemo, useReducer, type ReactNode } from "react";
 
 import { initialState } from "./mock-data";
-import { reducer, type NewCheckInInput } from "./store-reducer";
+import { reducer, type NewCheckInInput, type ProfileDetails } from "./store-reducer";
 import type { AppState, CheckIn, Restaurant, User } from "./types";
 
 interface StoreValue {
+  updateProfile: (details: ProfileDetails) => void;
   state: AppState;
   me: User;
   getUser: (id: string) => User | undefined;
@@ -41,6 +42,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return {
       state,
       me,
+      updateProfile: (details) => dispatch({ type: "updateProfile", details }),
       setProfileFavorites: (restaurantIds) => dispatch({ type: "setProfileFavorites", restaurantIds }),
       reactToFavorite: (profileId, restaurantId, reaction) => dispatch({ type: "reactToFavorite", profileId, restaurantId, reaction }),
       getUser: (id) => userMap.get(id),

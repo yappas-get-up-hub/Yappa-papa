@@ -1,15 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft, Save } from "lucide-react";
+import { useState } from "react";
 
-import { ProfileView } from "@/components/profile-view";
+import { userSlug } from "@/lib/user-slug";
 import { useStore } from "@/lib/store";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { UserAvatar } from "@/components/user-avatar";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "Your diary — Yappas" },
-      { name: "description", content: "Your restaurant diary: every check-in, photo and review in one place." },
-      { property: "og:title", content: "Your diary — Yappas" },
-      { property: "og:description", content: "Your restaurant diary: every check-in, photo and review in one place." },
+      { title: "Personal details — Yappas" },
+      { name: "description", content: "Manage your Yappas personal details, birthday, location and biography." },
+      { property: "og:title", content: "Personal details — Yappas" },
+      { property: "og:description", content: "Manage your Yappas personal details, birthday, location and biography." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -18,6 +24,25 @@ export const Route = createFileRoute("/profile")({
 });
 
 function MyProfile() {
-  const { me } = useStore();
-  return <ProfileView user={me} />;
+  const { me, updateProfile } = useStore();
+  const [details, setDetails] = useState({ name: me.name, handle: me.handle, bio: me.bio, city: me.city, birthDate: me.birthDate ?? "" });
+  const [saved, setSaved] = useState(false);
+  const change = (key: keyof typeof details, value: string) => { setDetails((current) => ({ ...current, [key]: value })); setSaved(false); };
+  return <section className="px-4 pt-6 sm:px-6 lg:px-0 lg:pt-0">
+    <Button asChild variant="ghost" size="sm" className="mb-5 px-0"><Link to="/users/$userSlug" params={{ userSlug: userSlug(me) }}><ArrowLeft /> Back to You</Link></Button>
+    <div className="flex items-center gap-4 border-b border-border pb-6">
+      <UserAvatar user={me} size="lg" />
+      <div><h1 className="text-3xl font-semibold">Personal details</h1><p className="mt-1 text-sm text-muted-foreground">@{me.handle}</p></div>
+    </div>
+    <form className="space-y-6 py-6" onSubmit={(event) => { event.preventDefault(); updateProfile(details); setSaved(true); }}>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <label className="space-y-2 text-sm font-semibold">Full name<Input value={details.name} onChange={(event) => change("name", event.target.value)} required maxLength={80} autoComplete="name" className="mt-2" /></label>
+        <label className="space-y-2 text-sm font-semibold">Username<Input value={details.handle} onChange={(event) => change("handle", event.target.value)} required maxLength={40} autoComplete="username" className="mt-2" /></label>
+        <label className="space-y-2 text-sm font-semibold">Birthday<Input type="date" value={details.birthDate} onChange={(event) => change("birthDate", event.target.value)} autoComplete="bday" className="mt-2" /></label>
+        <label className="space-y-2 text-sm font-semibold">Location<Input value={details.city} onChange={(event) => change("city", event.target.value)} placeholder="City, state or country" maxLength={100} autoComplete="address-level2" className="mt-2" /></label>
+      </div>
+      <label className="block text-sm font-semibold">About you<Textarea value={details.bio} onChange={(event) => change("bio", event.target.value)} maxLength={500} rows={4} className="mt-2" /></label>
+      <div className="flex items-center gap-4"><Button type="submit"><Save /> Save details</Button>{saved && <p role="status" className="text-sm text-sage">Details saved</p>}</div>
+    </form>
+  </section>;
 }

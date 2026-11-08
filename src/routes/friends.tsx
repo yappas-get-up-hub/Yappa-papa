@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { timeAgo } from "@/lib/format";
 import { useStore } from "@/lib/store";
+import { userSlug } from "@/lib/user-slug";
 import type { User } from "@/lib/types";
 
 export const Route = createFileRoute("/friends")({
@@ -36,7 +37,7 @@ function FriendsPage() {
     <div>
       <div className="px-4 pt-4 sm:px-6 lg:px-0 lg:pt-0">
         <Button asChild variant="ghost" size="sm" className="mb-3 px-0">
-          <Link to="/profile"><ArrowLeft /> Back to You</Link>
+          <Link to="/users/$userSlug" params={{ userSlug: userSlug(me) }}><ArrowLeft /> Back to You</Link>
         </Button>
       </div>
       <PageHeader eyebrow="Friends" title={<>Your dining <em className="text-primary">circle</em></>} />
@@ -75,7 +76,7 @@ function FriendRow({ user }: { user: User }) {
 
   return (
     <li className="flex items-center gap-3 rounded-2xl bg-card p-3 shadow-soft">
-      <Link to="/u/$userId" params={{ userId: user.id }} className="flex min-w-0 flex-1 items-center gap-3">
+      <Link to="/users/$userSlug" params={{ userSlug: userSlug(user) }} className="flex min-w-0 flex-1 items-center gap-3">
         <UserAvatar user={user} size="lg" />
         <div className="min-w-0 flex-1 leading-snug">
           <p className="truncate font-semibold">{user.name}</p>

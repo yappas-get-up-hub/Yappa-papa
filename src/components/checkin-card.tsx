@@ -7,6 +7,7 @@ import { Stars } from "@/components/stars";
 import { UserAvatar } from "@/components/user-avatar";
 import { ASPECTS, priceLabel, timeAgo } from "@/lib/format";
 import { useStore } from "@/lib/store";
+import { userSlug } from "@/lib/user-slug";
 import type { CheckIn } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -34,14 +35,14 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDish
       style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}
     >
       <header className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
-        <Link to="/u/$userId" params={{ userId: user.id }}>
+        <Link to="/users/$userSlug" params={{ userSlug: userSlug(user) }}>
           <UserAvatar user={user} size="md" />
         </Link>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm">
             <Link
-              to="/u/$userId"
-              params={{ userId: user.id }}
+              to="/users/$userSlug"
+              params={{ userSlug: userSlug(user) }}
               className="font-semibold hover:underline"
             >
               {isMine ? "You" : user.name}
