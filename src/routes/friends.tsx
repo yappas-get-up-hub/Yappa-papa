@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
@@ -31,12 +31,14 @@ function FriendsPage() {
     !q.trim() || `${u.name} ${u.handle}`.toLowerCase().includes(q.trim().toLowerCase());
 
   const following = state.users.filter((u) => me.following.includes(u.id) && match(u));
-  const suggested = state.users.filter(
-    (u) => u.id !== me.id && !me.following.includes(u.id) && match(u),
-  );
 
   return (
     <div>
+      <div className="px-4 pt-4 sm:px-6 lg:px-0 lg:pt-0">
+        <Button asChild variant="ghost" size="sm" className="mb-3 px-0">
+          <Link to="/profile"><ArrowLeft /> Back to You</Link>
+        </Button>
+      </div>
       <PageHeader eyebrow="Friends" title={<>Your dining <em className="text-primary">circle</em></>} />
 
       <div className="px-4 sm:px-6 lg:px-0">
@@ -58,16 +60,7 @@ function FriendsPage() {
           ))}
         </ul>
 
-        {suggested.length > 0 && (
-          <>
-            <h2 className="mb-3 mt-10 text-xl font-semibold">People you may know</h2>
-            <ul className="space-y-3">
-              {suggested.map((u) => (
-                <FriendRow key={u.id} user={u} />
-              ))}
-            </ul>
-          </>
-        )}
+        {following.length === 0 && <p className="py-8 text-center text-muted-foreground">{q.trim() ? "No friends found." : "No friends yet."}</p>}
       </div>
     </div>
   );

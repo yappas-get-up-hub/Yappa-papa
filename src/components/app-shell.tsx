@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bookmark, Compass, Home, Plus, User as UserIcon, Users } from "lucide-react";
+import { Bookmark, Compass, Home, Plus, User as UserIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
@@ -11,7 +11,6 @@ const NAV = [
   { to: "/", label: "Feed", icon: Home, exact: true },
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
-  { to: "/friends", label: "Friends", icon: Users, exact: false },
   { to: "/profile", label: "You", icon: UserIcon, exact: false },
 ] as const;
 
@@ -44,6 +43,7 @@ function DesktopSidebar() {
             activeOptions={{ exact }}
             className="flex items-center gap-3 rounded-full px-4 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             activeProps={{ className: "bg-muted text-foreground font-semibold shadow-soft" }}
+            data-profile-nav={to === "/profile" || undefined}
           >
             <Icon className="h-5 w-5" />
             {label}
@@ -60,16 +60,6 @@ function MobileHeader() {
       <Link to="/" aria-label="Yappas home">
         <Logo />
       </Link>
-      <div className="flex items-center gap-1">
-        <Link
-          to="/friends"
-          aria-label="Friends"
-          className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-muted"
-          activeProps={{ className: "text-primary" }}
-        >
-          <Users className="h-5 w-5" />
-        </Link>
-      </div>
     </header>
   );
 }
@@ -159,7 +149,7 @@ function RightRail() {
 }
 
 function MobileNav() {
-  const items = NAV.filter((n) => n.to !== "/friends");
+  const items = NAV;
   const left = items.slice(0, 2);
   const right = items.slice(2);
   const item = ({ to, label, icon: Icon, exact }: (typeof NAV)[number]) => (
