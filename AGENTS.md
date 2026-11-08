@@ -42,3 +42,4 @@ use the editor.
 - The feed check-in entry point is a dedicated composer beneath the filters; it passes text and location to the existing check-in form through validated search parameters so posting keeps the shared reducer flow. Keep it out of the sidebar.
 - Discover uses a viewport-height AppShell variant with no right rail; Mapbox GL is lazy-loaded behind ClientOnly and uses only the connector's public browser token, keeping check-in data in the shared frontend store.
 - Pages fill the window width instead of sitting in a centered max-width column; keep post photos in a height-capped box (not an aspect-ratio box) so a full-width card stays viewable without shrinking its width.
+- PhotoCarousel opts into a shared Radix-dialog PhotoViewer on the feed, keeping full-image viewing separate from inline photo sizing and other pages.
