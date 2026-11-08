@@ -67,7 +67,7 @@ export function ProfileView({ user }: { user: User }) {
         {isMe && (
           <Button asChild variant="link" className="mt-4 h-auto rounded-none p-0 text-foreground shadow-none">
             <Link to="/friends">
-              Friends · {me.following.length}
+              <span className="text-primary">{me.following.length}</span> Friends
             </Link>
           </Button>
         )}
