@@ -16,14 +16,15 @@ const NAV = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const isMap = useLocation({ select: (location) => location.pathname === "/discover" });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const isMap = pathname === "/discover";
   return (
     <div className="min-h-screen">
       <MobileHeader />
       <div className={isMap ? "flex w-full" : "flex w-full gap-8 px-0 lg:px-6"}>
         <DesktopSidebar />
         <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pt-8"}>{children}</main>
-        {!isMap && <RightRail />}
+        {!isMap && pathname !== "/friends" && <RightRail />}
       </div>
       <MobileNav />
     </div>
