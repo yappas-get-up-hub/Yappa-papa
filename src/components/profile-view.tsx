@@ -47,7 +47,9 @@ export function ProfileView({ user }: { user: User }) {
           </div>
         </div>
         <p className="mt-4 font-display text-lg italic leading-snug text-foreground/85">{user.bio}</p>
-        <ProfileFavorites user={user} />
+        <div className="lg:hidden">
+          <ProfileFavorites user={user} />
+        </div>
 
         <div className="mt-5 flex gap-2">
           {isMe ? (
