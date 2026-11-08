@@ -108,19 +108,7 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false }: { chec
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {potatoRating ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold">Pappa score</span>
-              <span className="inline-flex shrink-0 items-center gap-0.5" role="img" aria-label={`Pappa score: ${checkIn.rating} out of 5`}>
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <span key={i} className="relative inline-block h-5 w-5 text-base leading-5" aria-hidden="true">
-                    <span className="absolute inset-0 opacity-25 grayscale">🥔</span>
-                    <span className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap" style={{ width: `${Math.max(0, Math.min(1, checkIn.rating - i)) * 100}%` }}>🥔</span>
-                  </span>
-                ))}
-              </span>
-            </div>
-          ) : <Stars value={checkIn.rating} size={16} />}
+          <Stars value={checkIn.rating} size={16} />
           <span className="font-display text-base font-semibold tabular-nums">
             {checkIn.rating.toFixed(1)}
           </span>
@@ -136,7 +124,9 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false }: { chec
           </p>
         )}
 
-        <dl className="grid grid-cols-4 gap-2 rounded-2xl bg-muted/70 p-3">
+        <div className="rounded-2xl bg-muted/70 p-3">
+          {potatoRating && <h3 className="mb-3 text-sm font-semibold">Papa rating</h3>}
+        <dl className={cn("grid gap-3", potatoRating ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-4")}>
           {ASPECTS.map(({ key, label }) => (
             <div key={key} className="space-y-1.5">
               <dt className="text-[0.65rem] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -144,7 +134,10 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false }: { chec
               </dt>
               <dd className="flex gap-0.5" aria-label={`${label} ${checkIn.aspects[key]} of 5`}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <span
+                  potatoRating ? <span key={n} className="relative inline-block h-5 w-5 shrink-0 text-base leading-5" aria-hidden="true">
+                    <span className="absolute inset-0 opacity-25 grayscale">🥔</span>
+                    <span className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap" style={{ width: `${Math.max(0, Math.min(1, checkIn.aspects[key] - (n - 1))) * 100}%` }}>🥔</span>
+                  </span> : <span
                     key={n}
                     className={cn(
                       "h-1.5 flex-1 rounded-full",
@@ -156,6 +149,7 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false }: { chec
             </div>
           ))}
         </dl>
+        </div>
 
         {checkIn.dishes.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
