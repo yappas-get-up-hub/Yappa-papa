@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Camera, Plus, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { useState } from "react";
 
 import { CheckInCard } from "@/components/checkin-card";
+import { FeedComposer } from "@/components/feed-composer";
 import { PageHeader } from "@/components/page-header";
 import { UserAvatar } from "@/components/user-avatar";
 import { useStore } from "@/lib/store";
@@ -41,30 +42,10 @@ function FeedPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-4">
-        <PageHeader eyebrow="Your table" title={<>Where everyone's <em className="text-primary">eating</em></>} />
-        <Link
-          to="/check-in"
-          search={{ restaurant: undefined }}
-          className="mt-1 hidden shrink-0 items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-lift transition-transform active:scale-95 lg:inline-flex"
-        >
-          <Plus className="h-5 w-5" />
-          Check in
-        </Link>
-      </div>
+      <PageHeader eyebrow="Your table" title={<>Where everyone's <em className="text-primary">eating</em></>} />
 
       {/* Friends row */}
       <div className="no-scrollbar flex gap-4 overflow-x-auto px-4 pb-5 sm:px-6 lg:px-0">
-        <Link
-          to="/check-in"
-          search={{ restaurant: undefined }}
-          className="flex w-16 shrink-0 flex-col items-center gap-1.5"
-        >
-          <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-primary/50 bg-accent text-accent-foreground">
-            <Camera className="h-6 w-6" />
-          </span>
-          <span className="w-full truncate text-center text-xs font-medium">Check in</span>
-        </Link>
         {storyUsers.map((u) => (
           <Link
             key={u.id}
@@ -112,6 +93,7 @@ function FeedPage() {
       </div>
 
       <div className="space-y-6 px-3 pt-3 sm:px-6 lg:px-0">
+        <FeedComposer />
         {items.map((c, i) => (
           <CheckInCard key={c.id} checkIn={c} index={i} />
         ))}
