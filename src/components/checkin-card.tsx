@@ -11,7 +11,7 @@ import { userSlug } from "@/lib/user-slug";
 import type { CheckIn } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDishTags = false, enablePhotoViewer = false }: { checkIn: CheckIn; index?: number; potatoRating?: boolean; hideDishTags?: boolean; enablePhotoViewer?: boolean }) {
+export function CheckInCard({ checkIn, index = 0, hideAspectRatings = false, hideDishTags = false, enablePhotoViewer = false }: { checkIn: CheckIn; index?: number; hideAspectRatings?: boolean; hideDishTags?: boolean; enablePhotoViewer?: boolean }) {
   const { getUser, getRestaurant, me, toggleLike, toggleSave, isSaved, addComment } = useStore();
   const user = getUser(checkIn.userId);
   const restaurant = getRestaurant(checkIn.restaurantId);
@@ -126,9 +126,8 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDish
           </p>
         )}
 
-        <div className="rounded-2xl bg-muted/70 p-3">
-          {potatoRating && <h3 className="mb-3 text-sm font-semibold">Papa rating</h3>}
-        <dl className={cn("grid gap-3", potatoRating ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-4")}>
+        {!hideAspectRatings && <div className="rounded-2xl bg-muted/70 p-3">
+        <dl className="grid grid-cols-4 gap-3">
           {ASPECTS.map(({ key, label }) => (
             <div key={key} className="space-y-1.5">
               <dt className="text-[0.65rem] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -136,10 +135,7 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDish
               </dt>
               <dd className="flex gap-0.5" aria-label={`${label} ${checkIn.aspects[key]} of 5`}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  potatoRating ? <span key={n} className="relative inline-block h-5 w-5 shrink-0 text-base leading-5" aria-hidden="true">
-                    <span className="absolute inset-0 opacity-25 grayscale">🥔</span>
-                    <span className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap" style={{ width: `${Math.max(0, Math.min(1, checkIn.aspects[key] - (n - 1))) * 100}%` }}>🥔</span>
-                  </span> : <span
+                  <span
                     key={n}
                     className={cn(
                       "h-1.5 flex-1 rounded-full",
@@ -151,7 +147,7 @@ export function CheckInCard({ checkIn, index = 0, potatoRating = false, hideDish
             </div>
           ))}
         </dl>
-        </div>
+        </div>}
 
         {!hideDishTags && checkIn.dishes.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

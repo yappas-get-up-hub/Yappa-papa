@@ -110,15 +110,19 @@ function RestaurantPage() {
                 </p>
               </div>
             </div>
+            <div className="min-w-0">
+            <h2 className="mb-3 text-sm font-semibold">Papa rating</h2>
             <dl className="space-y-2.5">
               {ASPECTS.map(({ key, label }) => (
                 <div key={key} className="flex items-center gap-3 text-sm">
                   <dt className="w-24 shrink-0 font-medium">{label}</dt>
-                  <dd className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                    <span
-                      className="block h-full rounded-full bg-sage"
-                      style={{ width: `${(stats.aspects[key] / 5) * 100}%` }}
-                    />
+                  <dd className="flex flex-1 gap-0.5" aria-label={`${label} ${stats.aspects[key].toFixed(1)} of 5`}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <span key={n} className="relative inline-block h-5 w-5 shrink-0 text-base leading-5" aria-hidden="true">
+                        <span className="absolute inset-0 opacity-25 grayscale">🥔</span>
+                        <span className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap" style={{ width: `${Math.max(0, Math.min(1, stats.aspects[key] - (n - 1))) * 100}%` }}>🥔</span>
+                      </span>
+                    ))}
                   </dd>
                   <span className="w-8 text-right tabular-nums text-muted-foreground">
                     {stats.aspects[key].toFixed(1)}
@@ -126,6 +130,7 @@ function RestaurantPage() {
                 </div>
               ))}
             </dl>
+            </div>
           </section>
         )}
 
