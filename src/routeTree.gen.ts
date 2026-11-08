@@ -17,6 +17,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as RestaurantsRestaurantIdRouteImport } from './routes/restaurants.$restaurantId'
 import { Route as UUserIdRouteImport } from './routes/u.$userId'
+import { Route as UsersUserSlugRouteImport } from './routes/users.$userSlug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,11 @@ const UUserIdRoute = UUserIdRouteImport.update({
   path: '/u/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsersUserSlugRoute = UsersUserSlugRouteImport.update({
+  id: '/users/$userSlug',
+  path: '/users/$userSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/saved': typeof SavedRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
   '/u/$userId': typeof UUserIdRoute
+  '/users/$userSlug': typeof UsersUserSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/saved': typeof SavedRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
   '/u/$userId': typeof UUserIdRoute
+  '/users/$userSlug': typeof UsersUserSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/saved': typeof SavedRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
   '/u/$userId': typeof UUserIdRoute
+  '/users/$userSlug': typeof UsersUserSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/restaurants/$restaurantId'
     | '/u/$userId'
+    | '/users/$userSlug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/restaurants/$restaurantId'
     | '/u/$userId'
+    | '/users/$userSlug'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/restaurants/$restaurantId'
     | '/u/$userId'
+    | '/users/$userSlug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   SavedRoute: typeof SavedRoute
   RestaurantsRestaurantIdRoute: typeof RestaurantsRestaurantIdRoute
   UUserIdRoute: typeof UUserIdRoute
+  UsersUserSlugRoute: typeof UsersUserSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/users/$userSlug': {
+      id: '/users/$userSlug'
+      path: '/users/$userSlug'
+      fullPath: '/users/$userSlug'
+      preLoaderRoute: typeof UsersUserSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   SavedRoute: SavedRoute,
   RestaurantsRestaurantIdRoute: RestaurantsRestaurantIdRoute,
   UUserIdRoute: UUserIdRoute,
+  UsersUserSlugRoute: UsersUserSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
