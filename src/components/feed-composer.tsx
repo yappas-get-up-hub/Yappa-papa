@@ -22,41 +22,36 @@ export function FeedComposer() {
   return (
     <form
       aria-label="Create a check-in"
-      className="rounded-lg border border-border bg-background p-4 shadow-soft"
+      className="rounded-lg border border-border bg-background p-3 shadow-soft sm:p-4"
       onSubmit={(event) => {
         event.preventDefault();
         navigate({ to: "/check-in", search: { restaurant: restaurantId, review: review.trim() || undefined } });
       }}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <UserAvatar user={me} size="sm" />
-        <textarea
+        <input
+          type="text"
           aria-label="Check-in text"
           placeholder={`What's on your plate, ${me.name.split(" ")[0]}?`}
           value={review}
           onChange={(event) => setReview(event.target.value.slice(0, 500))}
-          rows={2}
           maxLength={500}
-          className="min-h-20 min-w-0 flex-1 resize-none rounded-lg bg-muted/60 px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-10 min-w-0 flex-1 rounded-lg bg-background px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
-      </div>
-      {restaurant && (
-        <div className="mt-3 flex min-w-0 items-center gap-2 text-sm">
-          <MapPin className="h-4 w-4 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1">At <span className="font-semibold">{restaurant.name}</span> · {restaurant.neighborhood}</span>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove location" onClick={() => setRestaurantId(undefined)}>
-            <X />
-          </Button>
-        </div>
-      )}
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
         <Popover open={locationOpen} onOpenChange={setLocationOpen}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="ghost" className="px-2 text-primary">
-              <MapPin /> {restaurant ? "Change location" : "Check in"}
+            <Button type="button" variant={restaurant ? "secondary" : "ghost"} size="icon" className="shrink-0 text-primary" aria-label={restaurant ? `Change location: ${restaurant.name}` : "Check in at a location"} title={restaurant ? `Change location: ${restaurant.name}` : "Check in at a location"}>
+              <MapPin />
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-80 max-w-[calc(100vw-32px)] p-0">
+            {restaurant && (
+              <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-sm">
+                <span className="min-w-0 flex-1 truncate font-semibold">{restaurant.name}</span>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Remove location" title="Remove location" onClick={() => setRestaurantId(undefined)}><X /></Button>
+              </div>
+            )}
             <label className="flex items-center gap-2 border-b border-border px-3">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input aria-label="Search check-in locations" placeholder="Search restaurants" value={query} onChange={(event) => setQuery(event.target.value)} className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" />
@@ -72,7 +67,7 @@ export function FeedComposer() {
             </div>
           </PopoverContent>
         </Popover>
-        <Button type="submit" size="sm">Continue <ArrowRight /></Button>
+        <Button type="submit" size="icon" className="shrink-0" aria-label="Continue check-in" title="Continue check-in"><ArrowRight /></Button>
       </div>
     </form>
   );
