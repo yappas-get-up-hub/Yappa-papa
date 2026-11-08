@@ -5,5 +5,9 @@
 - [x] Correct the reported index-signature property access in the profile test.
 
 # Feed composer
-- [ ] Replace the heading button with a text and location composer beneath the feed filters.
-- [ ] Preserve the draft in the check-in form and verify desktop/mobile flows.
+- [x] Replace the heading button with a text and location composer beneath the feed filters.
+- [x] Preserve the draft in the check-in form and verify desktop/mobile flows.
+
+# Profile navigation
+- [ ] Move Friends into a page opened from You, removing its main navigation entry.
+- [ ] Remove the recommendation link.
