@@ -24,7 +24,14 @@ export const Route = createFileRoute("/profile")({
 });
 
 function MyProfile() {
-  const { me, updateProfile } = useStore();
+  const { me, state, getRestaurant, updateProfile } = useStore();
+  const cuisineCounts = new Map<string, number>();
+  state.checkIns.filter((checkIn) => checkIn.userId === me.id).forEach((checkIn) => {
+    const restaurant = getRestaurant(checkIn.restaurantId);
+    if (restaurant) cuisineCounts.set(restaurant.cuisine, (cuisineCounts.get(restaurant.cuisine) ?? 0) + 1);
+  });
+  const topCuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const maxCuisine = topCuisines[0]?.[1] ?? 1;
   const [details, setDetails] = useState({ name: me.name, handle: me.handle, bio: me.bio, city: me.city, birthDate: me.birthDate ?? "" });
   const [saved, setSaved] = useState(false);
   const change = (key: keyof typeof details, value: string) => { setDetails((current) => ({ ...current, [key]: value })); setSaved(false); };
@@ -44,5 +51,21 @@ function MyProfile() {
       <label className="block text-sm font-semibold">About you<Textarea value={details.bio} onChange={(event) => change("bio", event.target.value)} maxLength={500} rows={4} className="mt-2" /></label>
       <div className="flex items-center gap-4"><Button type="submit"><Save /> Save details</Button>{saved && <p role="status" className="text-sm text-sage">Details saved</p>}</div>
     </form>
+    {topCuisines.length > 0 && (
+      <section aria-label="Taste profile" className="border-t border-border py-6">
+        <h2 className="mb-4 text-xl font-semibold">Taste profile</h2>
+        <div className="space-y-3">
+          {topCuisines.map(([cuisine, count]) => (
+            <div key={cuisine} className="flex items-center gap-3 text-sm">
+              <span className="w-28 shrink-0 truncate font-medium">{cuisine}</span>
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                <span className="block h-full rounded-full bg-sage" style={{ width: `${(count / maxCuisine) * 100}%` }} />
+              </span>
+              <span className="w-6 text-right tabular-nums text-muted-foreground">{count}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
   </section>;
 }

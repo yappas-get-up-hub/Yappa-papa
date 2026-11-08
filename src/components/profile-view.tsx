@@ -15,21 +15,13 @@ import { cn } from "@/lib/utils";
 type Tab = "diary" | "photos" | "reviews";
 
 export function ProfileView({ user }: { user: User }) {
-  const { state, me, getRestaurant, isFollowing, toggleFollow } = useStore();
+  const { state, me, isFollowing, toggleFollow } = useStore();
   const [tab, setTab] = useState<Tab>("diary");
   const isMe = user.id === me.id;
   const checkIns = state.checkIns.filter((c) => c.userId === user.id);
   const places = new Set(checkIns.map((c) => c.restaurantId));
   const followers = state.users.filter((u) => u.following.includes(user.id)).length;
   const avg = average(checkIns.map((c) => c.rating));
-
-  const cuisineCounts = new Map<string, number>();
-  checkIns.forEach((c) => {
-    const r = getRestaurant(c.restaurantId);
-    if (r) cuisineCounts.set(r.cuisine, (cuisineCounts.get(r.cuisine) ?? 0) + 1);
-  });
-  const topCuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const maxCuisine = topCuisines[0]?.[1] ?? 1;
 
   const following = isFollowing(user.id);
 
@@ -81,25 +73,6 @@ export function ProfileView({ user }: { user: User }) {
           <Stat label="Followers" value={followers} />
         </dl>
 
-        {topCuisines.length > 0 && (
-          <div className="mt-6">
-            <p className="eyebrow mb-3">Taste profile</p>
-            <div className="space-y-2">
-              {topCuisines.map(([c, n]) => (
-                <div key={c} className="flex items-center gap-3 text-sm">
-                  <span className="w-28 shrink-0 truncate font-medium">{c}</span>
-                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                    <span
-                      className="block h-full rounded-full bg-sage"
-                      style={{ width: `${(n / maxCuisine) * 100}%` }}
-                    />
-                  </span>
-                  <span className="w-6 text-right tabular-nums text-muted-foreground">{n}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
 
       <div
