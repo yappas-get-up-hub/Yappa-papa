@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckInRouteImport } from './routes/check-in'
 import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as FeedRouteImport } from './routes/feed'
 import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as RestaurantsRestaurantIdRouteImport } from './routes/restaurants.$restaurantId'
@@ -34,9 +36,19 @@ const DiscoverRoute = DiscoverRouteImport.update({
   path: '/discover',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FeedRoute = FeedRouteImport.update({
+  id: '/feed',
+  path: '/feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FriendsRoute = FriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -69,7 +81,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/check-in': typeof CheckInRoute
   '/discover': typeof DiscoverRoute
+  '/feed': typeof FeedRoute
   '/friends': typeof FriendsRoute
+  '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
@@ -80,7 +94,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/check-in': typeof CheckInRoute
   '/discover': typeof DiscoverRoute
+  '/feed': typeof FeedRoute
   '/friends': typeof FriendsRoute
+  '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
@@ -92,7 +108,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/check-in': typeof CheckInRoute
   '/discover': typeof DiscoverRoute
+  '/feed': typeof FeedRoute
   '/friends': typeof FriendsRoute
+  '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
@@ -105,7 +123,9 @@ export interface FileRouteTypes {
     | '/'
     | '/check-in'
     | '/discover'
+    | '/feed'
     | '/friends'
+    | '/login'
     | '/profile'
     | '/saved'
     | '/restaurants/$restaurantId'
@@ -116,7 +136,9 @@ export interface FileRouteTypes {
     | '/'
     | '/check-in'
     | '/discover'
+    | '/feed'
     | '/friends'
+    | '/login'
     | '/profile'
     | '/saved'
     | '/restaurants/$restaurantId'
@@ -127,7 +149,9 @@ export interface FileRouteTypes {
     | '/'
     | '/check-in'
     | '/discover'
+    | '/feed'
     | '/friends'
+    | '/login'
     | '/profile'
     | '/saved'
     | '/restaurants/$restaurantId'
@@ -139,7 +163,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CheckInRoute: typeof CheckInRoute
   DiscoverRoute: typeof DiscoverRoute
+  FeedRoute: typeof FeedRoute
   FriendsRoute: typeof FriendsRoute
+  LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   SavedRoute: typeof SavedRoute
   RestaurantsRestaurantIdRoute: typeof RestaurantsRestaurantIdRoute
@@ -170,11 +196,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiscoverRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/feed': {
+      id: '/feed'
+      path: '/feed'
+      fullPath: '/feed'
+      preLoaderRoute: typeof FeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/friends': {
       id: '/friends'
       path: '/friends'
       fullPath: '/friends'
       preLoaderRoute: typeof FriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -219,7 +259,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CheckInRoute: CheckInRoute,
   DiscoverRoute: DiscoverRoute,
+  FeedRoute: FeedRoute,
   FriendsRoute: FriendsRoute,
+  LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   SavedRoute: SavedRoute,
   RestaurantsRestaurantIdRoute: RestaurantsRestaurantIdRoute,

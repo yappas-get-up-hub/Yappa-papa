@@ -1,6 +1,6 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { Bookmark, Compass, Home, Pencil, Plus, User as UserIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Bookmark, Compass, Home, LogOut, Pencil, Plus, User as UserIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
 import { ProfileFavorites } from "@/components/profile-favorites";
@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { upcomingBirthdays } from "@/lib/birthdays";
 import { restaurantStats, timeAgo } from "@/lib/format";
+import { useAuth } from "@/lib/auth";
 import { REFERENCE_NOW } from "@/lib/mock-data";
 import { useStore } from "@/lib/store";
 import { userSlug } from "@/lib/user-slug";
 
 const NAV = [
-  { to: "/", label: "Feed", icon: Home, exact: true },
+  { to: "/feed", label: "Feed", icon: Home, exact: true },
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
   { to: "/users/$userSlug", label: "You", icon: UserIcon, exact: true },
@@ -35,11 +36,38 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+function LogoutButton({ className }: { className?: string }) {
+  const { logOut } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      disabled={busy}
+      className={className}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await logOut();
+          await navigate({ to: "/login" });
+        } catch {
+          setBusy(false);
+        }
+      }}
+    >
+      <LogOut className="h-5 w-5" />
+      Log out
+    </Button>
+  );
+}
+
 function DesktopSidebar() {
   const { me } = useStore();
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border/60 py-3 pr-6 lg:flex">
-      <Link to="/" aria-label="Yappas home" className="px-1">
+      <Link to="/feed" aria-label="Yappas home" className="px-1">
         <Logo />
       </Link>
       <nav aria-label="Main" className="mt-3 flex flex-1 flex-col gap-1">
@@ -63,6 +91,7 @@ function DesktopSidebar() {
           Personal details
         </Link>
       </Button>
+      <LogoutButton className="mt-1 h-auto justify-start gap-3 rounded-full px-4 py-2.5 text-[0.95rem] text-muted-foreground" />
     </aside>
   );
 }
@@ -70,9 +99,10 @@ function DesktopSidebar() {
 function MobileHeader() {
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md lg:hidden">
-      <Link to="/" aria-label="Yappas home">
+      <Link to="/feed" aria-label="Yappas home">
         <Logo />
       </Link>
+      <LogoutButton className="h-9 gap-2 rounded-full px-3 text-sm text-muted-foreground" />
     </header>
   );
 }
@@ -108,7 +138,7 @@ function RightRail() {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-80 shrink-0 space-y-6 overflow-y-auto py-8 no-scrollbar xl:block">
-      {pathname === "/" ? (
+      {pathname === "/feed" ? (
         <section aria-label="Upcoming birthdays" className="p-5">
           <h2 className="text-xl font-semibold">Upcoming birthdays</h2>
           <ul className="mt-4 space-y-4">

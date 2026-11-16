@@ -1,71 +1,203 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { CheckInCard } from "@/components/checkin-card";
-import { FeedComposer } from "@/components/feed-composer";
-import { UserAvatar } from "@/components/user-avatar";
-import { useStore } from "@/lib/store";
-import { userSlug } from "@/lib/user-slug";
+import checkInImage from "@/assets/landing-checkin.jpg";
+import heroIllustration from "@/assets/landing-hero-illustration.jpg";
+import foodBrunch from "@/assets/food-brunch.jpg";
+import foodPasta from "@/assets/food-pasta.jpg";
+import foodRamen from "@/assets/food-ramen.jpg";
+import foodSushi from "@/assets/food-sushi.jpg";
+import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Feed — Yappas" },
-      { name: "description", content: "See where your friends have been eating lately, with photos, ratings and reviews." },
-      { property: "og:title", content: "Feed — Yappas" },
-      { property: "og:description", content: "See where your friends have been eating lately, with photos, ratings and reviews." },
+      { title: "Yappas — A dining journal for friends" },
+      {
+        name: "description",
+        content:
+          "Check in at restaurants, share photos, and leave recommendations your friends will actually trust.",
+      },
+      { property: "og:title", content: "Yappas — A dining journal for friends" },
+      {
+        property: "og:description",
+        content:
+          "Check in at restaurants, share photos, and leave recommendations your friends will actually trust.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: FeedPage,
+  component: HomePage,
 });
 
-function FeedPage() {
-  const { state, me, getUser } = useStore();
+const SAMPLE_RECCOS = [
+  {
+    image: foodPasta,
+    place: "Osteria Nuova",
+    note: "Ask for the cacio e pepe. Quiet enough to talk, loud enough to feel alive.",
+    friend: "Maya",
+  },
+  {
+    image: foodRamen,
+    place: "North Loop Noodle",
+    note: "Late-night miso with the perfect soft egg. Worth the wait every time.",
+    friend: "Jordan",
+  },
+  {
+    image: foodSushi,
+    place: "Harbor Omakase",
+    note: "Birthday-spot energy. Sit at the counter if you can.",
+    friend: "Sam",
+  },
+  {
+    image: foodBrunch,
+    place: "Sunday Mercantile",
+    note: "Best patio brunch in the city. Get the citrus ricotta toast.",
+    friend: "Alex",
+  },
+] as const;
 
-  const circle = new Set([me.id, ...me.following]);
-  const items = state.checkIns.filter((c) => circle.has(c.userId));
-
-  const storyUsers = Array.from(
-    new Set(state.checkIns.filter((c) => me.following.includes(c.userId)).map((c) => c.userId)),
-  )
-    .flatMap((id) => {
-      const user = getUser(id);
-      return user ? [user] : [];
-    });
+function HomePage() {
+  const { user } = useAuth();
 
   return (
-    <div>
-      {/* Friends row */}
-      <div className="no-scrollbar flex gap-4 overflow-x-auto px-4 pb-5 sm:px-6 lg:px-0">
-        {storyUsers.map((u) => (
-          <Link
-            key={u.id}
-            to="/users/$userSlug"
-            params={{ userSlug: userSlug(u) }}
-            className="flex w-16 shrink-0 flex-col items-center gap-1.5"
-          >
-            <span className="story-ring rounded-full p-[2.5px]">
-              <span className="block rounded-full bg-background p-[2px]">
-                <UserAvatar user={u} size="lg" className="h-14 w-14" />
-              </span>
-            </span>
-            <span className="w-full truncate text-center text-xs font-medium">
-              {u.name.split(" ")[0]}
-            </span>
-          </Link>
-        ))}
-      </div>
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/50 bg-background/90 px-2 py-1.5 backdrop-blur-md sm:px-3">
+        <Logo />
+        <Button asChild className="rounded-full px-3">
+          <Link to={user ? "/feed" : "/login"}>{user ? "Open feed" : "Sign in"}</Link>
+        </Button>
+      </header>
 
-      <div className="space-y-6 px-3 pt-3 sm:px-6 lg:px-0">
-        <FeedComposer />
-        {items.map((c, i) => (
-          <CheckInCard key={c.id} checkIn={c} index={i} hideAspectRatings hideDishTags enablePhotoViewer />
-        ))}
-        {items.length === 0 && (
-          <p className="py-16 text-center text-muted-foreground">Nothing here yet.</p>
-        )}
-      </div>
+      <section className="relative isolate overflow-hidden">
+        <div className="mx-auto grid min-h-[calc(100svh-2.75rem)] max-w-6xl items-center gap-4 px-2 py-4 sm:px-3 lg:grid-cols-2 lg:gap-5 lg:py-5">
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <p className="text-sm font-medium tracking-wide text-primary">Yappas</p>
+            <h1 className="mt-1.5 font-display text-4xl font-semibold tracking-tight sm:text-6xl">
+              Where your friends eat next.
+            </h1>
+            <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Check in at the places you love, leave honest reviews, and follow the trail of
+              recommendations from people you actually trust.
+            </p>
+            <div className="mt-3.5">
+              <Button asChild size="lg" variant="secondary" className="rounded-full px-5">
+                <a href="#how-it-works">See how it works</a>
+              </Button>
+            </div>
+          </div>
+
+          <div className="animate-in fade-in zoom-in-95 duration-700">
+            <img
+              src={heroIllustration}
+              alt="Illustration of friends sharing plates around a table"
+              className="mx-auto w-full max-w-xl object-contain"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" className="mx-auto max-w-6xl px-2 py-7 sm:px-3 sm:py-8">
+        <div className="max-w-2xl">
+          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            A shared dining journal for your circle.
+          </h2>
+          <p className="mt-1.5 text-muted-foreground sm:text-lg">
+            Yappas turns nights out into a living map of taste — so the next great table is never
+            just a random search result.
+          </p>
+        </div>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-5">
+          <img
+            src={checkInImage}
+            alt="Phone on a restaurant table next to a plated dish"
+            className="aspect-[4/3] w-full rounded-2xl object-cover shadow-lift"
+          />
+          <ol className="space-y-3.5">
+            <li className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">01</p>
+              <h3 className="mt-0.5 text-xl font-semibold">Check in where you are</h3>
+              <p className="mt-0.5 text-muted-foreground">
+                Drop a pin on the restaurant, add a few photos, and capture the night while it’s
+                still warm.
+              </p>
+            </li>
+            <li>
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">02</p>
+              <h3 className="mt-0.5 text-xl font-semibold">Leave the real review</h3>
+              <p className="mt-0.5 text-muted-foreground">
+                Rate the food, service, and vibe. Tell friends what to order — and what to skip.
+              </p>
+            </li>
+            <li>
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">03</p>
+              <h3 className="mt-0.5 text-xl font-semibold">Follow your friends’ trails</h3>
+              <p className="mt-0.5 text-muted-foreground">
+                Discover new spots from people whose taste you already know, then save the ones you
+                want to try next.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section className="bg-paper py-7 sm:py-8">
+        <div className="mx-auto max-w-6xl px-2 sm:px-3">
+          <div className="max-w-2xl">
+            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              Sample recommendations from the circle
+            </h2>
+            <p className="mt-1.5 text-muted-foreground sm:text-lg">
+              Placeholder notes for now — this is the kind of friend-first guidance Yappas is built
+              around.
+            </p>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {SAMPLE_RECCOS.map((item) => (
+              <article key={item.place} className="group">
+                <img
+                  src={item.image}
+                  alt={`Dish from ${item.place}`}
+                  className="aspect-[4/5] w-full rounded-2xl object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                />
+                <p className="mt-1.5 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  From {item.friend}
+                </p>
+                <h3 className="mt-0.5 text-lg font-semibold">{item.place}</h3>
+                <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{item.note}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-2 py-7 sm:px-3 sm:py-8">
+        <div className="max-w-2xl">
+          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            Built for nights out with people you know.
+          </h2>
+          <p className="mt-1.5 text-muted-foreground sm:text-lg">
+            Less noise from strangers. More signal from your friends’ tables, tastes, and recurring
+            favorites.
+          </p>
+          <Button asChild size="lg" className="mt-3.5 rounded-full px-5">
+            <Link to={user ? "/feed" : "/login"}>
+              {user ? "Jump back into Yappas" : "Join your friends on Yappas"}
+            </Link>
+          </Button>
+        </div>
+      </section>
+
+      <footer className="border-t border-border/60 px-2 py-3 sm:px-3">
+        <div className="mx-auto flex max-w-6xl flex-col gap-1.5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <Logo />
+          <p>A dining journal for friends.</p>
+        </div>
+      </footer>
     </div>
   );
 }

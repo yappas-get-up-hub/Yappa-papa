@@ -18,4 +18,14 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches the authenticated feed at /feed", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/feed").at(-1)?.routeId).toBe("/feed");
+  });
+
+  it("matches the login page", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/login").at(-1)?.routeId).toBe("/login");
+  });
 });
