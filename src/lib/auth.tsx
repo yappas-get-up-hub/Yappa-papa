@@ -15,12 +15,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { auth } from "@/lib/firebase";
+import { auth, isFirebaseConfigured } from "@/lib/firebase";
 
 interface AuthValue {
   user: User | null;
   loading: boolean;
   error: string | null;
+  configured: boolean;
   signInWithGoogle: () => Promise<void>;
   logOut: () => Promise<void>;
   clearError: () => void;
@@ -32,10 +33,14 @@ googleProvider.setCustomParameters({ prompt: "select_account" });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isFirebaseConfigured);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
     return onAuthStateChanged(auth, (next) => {
       setUser(next);
       setLoading(false);
@@ -44,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogleFn = useCallback(async () => {
     setError(null);
+    if (!auth) {
+      setError("Firebase isn’t configured for this environment yet.");
+      throw new Error("Firebase isn’t configured");
+    }
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
@@ -63,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logOut = useCallback(async () => {
     setError(null);
+    if (!auth) return;
     await signOut(auth);
   }, []);
 
@@ -71,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       error,
+      configured: isFirebaseConfigured,
       signInWithGoogle: signInWithGoogleFn,
       logOut,
       clearError: () => setError(null),

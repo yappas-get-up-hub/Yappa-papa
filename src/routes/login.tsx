@@ -26,7 +26,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function SignInPage() {
-  const { signInWithGoogle, error, clearError } = useAuth();
+  const { signInWithGoogle, error, clearError, configured } = useAuth();
   const [busy, setBusy] = useState(false);
 
   return (
@@ -41,7 +41,7 @@ function SignInPage() {
         <Button
           type="button"
           className="mt-3.5 h-12 w-full rounded-full text-base"
-          disabled={busy}
+          disabled={busy || !configured}
           onClick={async () => {
             clearError();
             setBusy(true);
@@ -58,6 +58,10 @@ function SignInPage() {
         {error ? (
           <p className="mt-4 text-sm text-destructive" role="status">
             {error}
+          </p>
+        ) : !configured ? (
+          <p className="mt-4 text-sm text-destructive" role="status">
+            Firebase env vars are missing in this deployment.
           </p>
         ) : (
           <p className="mt-4 text-xs text-muted-foreground">
