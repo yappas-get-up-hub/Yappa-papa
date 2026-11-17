@@ -15,8 +15,10 @@ import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as FeedRouteImport } from './routes/feed'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SavedRouteImport } from './routes/saved'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as RestaurantsRestaurantIdRouteImport } from './routes/restaurants.$restaurantId'
 import { Route as UUserIdRouteImport } from './routes/u.$userId'
 import { Route as UsersUserSlugRouteImport } from './routes/users.$userSlug'
@@ -51,6 +53,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -59,6 +66,11 @@ const ProfileRoute = ProfileRouteImport.update({
 const SavedRoute = SavedRouteImport.update({
   id: '/saved',
   path: '/saved',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RestaurantsRestaurantIdRoute = RestaurantsRestaurantIdRouteImport.update({
@@ -84,8 +96,10 @@ export interface FileRoutesByFullPath {
   '/feed': typeof FeedRoute
   '/friends': typeof FriendsRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
+  '/terms': typeof TermsRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
   '/u/$userId': typeof UUserIdRoute
   '/users/$userSlug': typeof UsersUserSlugRoute
@@ -97,8 +111,10 @@ export interface FileRoutesByTo {
   '/feed': typeof FeedRoute
   '/friends': typeof FriendsRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
+  '/terms': typeof TermsRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
   '/u/$userId': typeof UUserIdRoute
   '/users/$userSlug': typeof UsersUserSlugRoute
@@ -111,8 +127,10 @@ export interface FileRoutesById {
   '/feed': typeof FeedRoute
   '/friends': typeof FriendsRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/saved': typeof SavedRoute
+  '/terms': typeof TermsRoute
   '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
   '/u/$userId': typeof UUserIdRoute
   '/users/$userSlug': typeof UsersUserSlugRoute
@@ -126,8 +144,10 @@ export interface FileRouteTypes {
     | '/feed'
     | '/friends'
     | '/login'
+    | '/privacy'
     | '/profile'
     | '/saved'
+    | '/terms'
     | '/restaurants/$restaurantId'
     | '/u/$userId'
     | '/users/$userSlug'
@@ -139,8 +159,10 @@ export interface FileRouteTypes {
     | '/feed'
     | '/friends'
     | '/login'
+    | '/privacy'
     | '/profile'
     | '/saved'
+    | '/terms'
     | '/restaurants/$restaurantId'
     | '/u/$userId'
     | '/users/$userSlug'
@@ -152,8 +174,10 @@ export interface FileRouteTypes {
     | '/feed'
     | '/friends'
     | '/login'
+    | '/privacy'
     | '/profile'
     | '/saved'
+    | '/terms'
     | '/restaurants/$restaurantId'
     | '/u/$userId'
     | '/users/$userSlug'
@@ -166,8 +190,10 @@ export interface RootRouteChildren {
   FeedRoute: typeof FeedRoute
   FriendsRoute: typeof FriendsRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   SavedRoute: typeof SavedRoute
+  TermsRoute: typeof TermsRoute
   RestaurantsRestaurantIdRoute: typeof RestaurantsRestaurantIdRoute
   UUserIdRoute: typeof UUserIdRoute
   UsersUserSlugRoute: typeof UsersUserSlugRoute
@@ -217,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -229,6 +262,13 @@ declare module '@tanstack/react-router' {
       path: '/saved'
       fullPath: '/saved'
       preLoaderRoute: typeof SavedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/restaurants/$restaurantId': {
@@ -262,8 +302,10 @@ const rootRouteChildren: RootRouteChildren = {
   FeedRoute: FeedRoute,
   FriendsRoute: FriendsRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   SavedRoute: SavedRoute,
+  TermsRoute: TermsRoute,
   RestaurantsRestaurantIdRoute: RestaurantsRestaurantIdRoute,
   UUserIdRoute: UUserIdRoute,
   UsersUserSlugRoute: UsersUserSlugRoute,

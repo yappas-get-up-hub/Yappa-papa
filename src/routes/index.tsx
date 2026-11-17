@@ -193,9 +193,19 @@ function HomePage() {
       </section>
 
       <footer className="border-t border-border/60 px-2 py-3 sm:px-3">
-        <div className="mx-auto flex max-w-6xl flex-col gap-1.5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <Logo />
-          <p>A dining journal for friends.</p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+            <Logo />
+            <p>A dining journal for friends.</p>
+          </div>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link to="/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-foreground">
+              Terms
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

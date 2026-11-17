@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Logo } from "@/components/logo";
@@ -65,7 +65,15 @@ function SignInPage() {
           </p>
         ) : (
           <p className="mt-4 text-xs text-muted-foreground">
-            By continuing, you agree to access Yappas with your Google account.
+            By continuing, you agree to our{" "}
+            <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link to="/privacy" className="underline underline-offset-2 hover:text-foreground">
+              Privacy Policy
+            </Link>
+            .
           </p>
         )}
       </div>

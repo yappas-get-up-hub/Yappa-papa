@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { useAuth } from "@/lib/auth";
 
-const PUBLIC_PATHS = new Set(["/", "/login"]);
+const PUBLIC_PATHS = new Set(["/", "/login", "/privacy", "/terms"]);
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();

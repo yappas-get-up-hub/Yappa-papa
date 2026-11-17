@@ -28,4 +28,10 @@ describe("App routing", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/login").at(-1)?.routeId).toBe("/login");
   });
+
+  it("matches the public privacy and terms pages", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/privacy").at(-1)?.routeId).toBe("/privacy");
+    expect(router.matchRoutes("/terms").at(-1)?.routeId).toBe("/terms");
+  });
 });
