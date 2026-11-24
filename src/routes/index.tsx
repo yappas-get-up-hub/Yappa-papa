@@ -9,11 +9,13 @@ import { Logo } from "@/components/logo";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
@@ -75,27 +77,56 @@ function HomePage() {
         <Button asChild className="hidden rounded-full px-3 sm:inline-flex">
           <Link to={user ? "/feed" : "/login"}>{user ? "Open feed" : "Sign in"}</Link>
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <Sheet>
+          <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Open menu">
               <Menu className="size-5" />
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem asChild>
-              <Link to={user ? "/feed" : "/login"}>{user ? "Open feed" : "Sign in"}</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <a href="#how-it-works">How it works</a>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to="/privacy">Privacy</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to="/terms">Terms</Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </SheetTrigger>
+          <SheetContent
+            side="right"
+            className="w-[16.5rem] gap-0 border-l-border/60 px-4 py-5 sm:max-w-[16.5rem]"
+          >
+            <SheetTitle className="sr-only">Yappas menu</SheetTitle>
+            <SheetDescription className="sr-only">
+              Sign in or jump to sections of the site.
+            </SheetDescription>
+            <nav className="mt-11 flex flex-col gap-1.5">
+              <SheetClose asChild>
+                <Link
+                  to={user ? "/feed" : "/login"}
+                  className="rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground"
+                >
+                  {user ? "Open feed" : "Sign in"}
+                </Link>
+              </SheetClose>
+              <SheetClose asChild>
+                <a
+                  href="#how-it-works"
+                  className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
+                >
+                  How it works
+                </a>
+              </SheetClose>
+              <SheetClose asChild>
+                <Link
+                  to="/privacy"
+                  className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
+                >
+                  Privacy
+                </Link>
+              </SheetClose>
+              <SheetClose asChild>
+                <Link
+                  to="/terms"
+                  className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
+                >
+                  Terms
+                </Link>
+              </SheetClose>
+            </nav>
+          </SheetContent>
+        </Sheet>
       </header>
 
       <section className="relative isolate overflow-hidden">
