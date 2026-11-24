@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import checkInImage from "@/assets/landing-checkin.jpg";
-import heroIllustration from "@/assets/landing-hero-illustration.jpg";
 import foodBrunch from "@/assets/food-brunch.jpg";
 import foodPasta from "@/assets/food-pasta.jpg";
 import foodRamen from "@/assets/food-ramen.jpg";
@@ -72,29 +71,26 @@ function HomePage() {
       </header>
 
       <section className="relative isolate overflow-hidden">
-        <div className="mx-auto grid min-h-[calc(100svh-2.75rem)] max-w-6xl items-center gap-4 px-2 py-4 sm:px-3 lg:grid-cols-2 lg:gap-5 lg:py-5">
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <p className="text-sm font-medium tracking-wide text-primary">Yappas</p>
-            <h1 className="mt-1.5 font-display text-4xl font-semibold tracking-tight sm:text-6xl">
+        <img
+          src={foodBrunch}
+          alt="Plates and coffee shared across a restaurant table"
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/90 via-background/60 to-transparent" />
+        <div className="flex min-h-[calc(100svh-2.75rem)] items-center px-3 py-6 sm:px-6 lg:px-10">
+          <div className="max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-6xl">
               Where your friends eat next.
             </h1>
-            <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p className="mt-2 text-base leading-relaxed text-foreground/80 sm:text-lg">
               Check in at the places you love, leave honest reviews, and follow the trail of
               recommendations from people you actually trust.
             </p>
             <div className="mt-3.5">
-              <Button asChild size="lg" variant="secondary" className="rounded-full px-5">
+              <Button asChild size="lg" className="rounded-none px-6 font-semibold uppercase tracking-[0.14em]">
                 <a href="#how-it-works">See how it works</a>
               </Button>
             </div>
-          </div>
-
-          <div className="animate-in fade-in zoom-in-95 duration-700">
-            <img
-              src={heroIllustration}
-              alt="Illustration of friends sharing plates around a table"
-              className="mx-auto w-full max-w-xl object-contain"
-            />
           </div>
         </div>
       </section>
