@@ -76,9 +76,9 @@ function HomePage() {
           alt="Plates and coffee shared across a restaurant table"
           className="absolute inset-0 -z-10 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/90 via-background/60 to-transparent" />
-        <div className="flex min-h-[calc(100svh-2.75rem)] items-center px-3 py-6 sm:px-6 lg:px-10">
-          <div className="max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="absolute inset-0 -z-10 bg-background/65" />
+        <div className="flex min-h-[calc(100svh-2.75rem)] items-center justify-center text-center px-3 py-6 sm:px-6 lg:px-10">
+          <div className="mx-auto max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-700">
             <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-6xl">
               Where your friends eat next.
             </h1>
