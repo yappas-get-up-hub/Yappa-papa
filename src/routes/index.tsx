@@ -6,7 +6,14 @@ import foodPasta from "@/assets/food-pasta.jpg";
 import foodRamen from "@/assets/food-ramen.jpg";
 import foodSushi from "@/assets/food-sushi.jpg";
 import { Logo } from "@/components/logo";
+import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
@@ -65,9 +72,30 @@ function HomePage() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/50 bg-background/90 px-2 py-1.5 backdrop-blur-md sm:px-3">
         <Logo />
-        <Button asChild className="rounded-full px-3">
+        <Button asChild className="hidden rounded-full px-3 sm:inline-flex">
           <Link to={user ? "/feed" : "/login"}>{user ? "Open feed" : "Sign in"}</Link>
         </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Open menu">
+              <Menu className="size-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem asChild>
+              <Link to={user ? "/feed" : "/login"}>{user ? "Open feed" : "Sign in"}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a href="#how-it-works">How it works</a>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/privacy">Privacy</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/terms">Terms</Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
 
       <section className="relative isolate overflow-hidden">
