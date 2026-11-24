@@ -85,17 +85,17 @@ function HomePage() {
           </SheetTrigger>
           <SheetContent
             side="right"
-            className="w-[16.5rem] gap-0 border-l-border/60 px-4 py-5 sm:max-w-[16.5rem]"
+            className="w-full max-w-none gap-0 overflow-y-auto border-0 px-6 pb-12 pt-28 shadow-none sm:max-w-none motion-reduce:animate-none motion-reduce:transition-none [&>button]:right-6 [&>button]:top-8 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:bg-transparent [&>button]:text-foreground [&>button]:opacity-100 [&>button>svg]:size-8 [&>button>svg]:stroke-[1.5]"
           >
             <SheetTitle className="sr-only">Yappas menu</SheetTitle>
             <SheetDescription className="sr-only">
               Sign in or jump to sections of the site.
             </SheetDescription>
-            <nav className="mt-11 flex flex-col gap-1.5">
+            <nav aria-label="Mobile navigation" className="flex flex-col items-center gap-9 text-center text-[28px] font-normal leading-normal">
               <SheetClose asChild>
                 <Link
                   to={user ? "/feed" : "/login"}
-                  className="rounded-full bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground"
+                  className="py-1 text-primary transition-colors hover:text-primary/80"
                 >
                   {user ? "Open feed" : "Sign in"}
                 </Link>
@@ -103,7 +103,7 @@ function HomePage() {
               <SheetClose asChild>
                 <a
                   href="#how-it-works"
-                  className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
+                  className="py-1 text-foreground transition-colors hover:text-primary"
                 >
                   How it works
                 </a>
@@ -111,7 +111,7 @@ function HomePage() {
               <SheetClose asChild>
                 <Link
                   to="/privacy"
-                  className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
+                  className="py-1 text-foreground transition-colors hover:text-primary"
                 >
                   Privacy
                 </Link>
@@ -119,7 +119,7 @@ function HomePage() {
               <SheetClose asChild>
                 <Link
                   to="/terms"
-                  className="rounded-xl px-4 py-2.5 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
+                  className="py-1 text-foreground transition-colors hover:text-primary"
                 >
                   Terms
                 </Link>
