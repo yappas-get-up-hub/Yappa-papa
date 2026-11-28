@@ -74,7 +74,10 @@ function HomePage() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/50 bg-background/90 px-2 py-1.5 backdrop-blur-md sm:px-3">
         <Logo />
-        <Button asChild className="hidden rounded-full px-3 sm:inline-flex">
+        <Button
+          asChild
+          className="hidden rounded-full bg-purple-600 px-3 text-white hover:bg-purple-700 sm:inline-flex"
+        >
           <Link to={user ? "/feed" : "/login"}>{user ? "Open feed" : "Sign in"}</Link>
         </Button>
         <Sheet>
