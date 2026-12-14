@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 import type { User } from "@/lib/types";
@@ -30,10 +32,12 @@ export function UserAvatar({
   ring?: boolean;
   className?: string;
 }) {
-  const inner = (
+  const [failedURL, setFailedURL] = useState<string | null>(null);
+  const photo = user.photoURL && user.photoURL !== failedURL ? user.photoURL : null;
+  return (
     <span
       className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center rounded-full font-display font-semibold text-foreground",
+        "inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-display font-semibold text-foreground",
         TONES[user.tone],
         SIZES[size],
         ring && "ring-2 ring-background",
@@ -41,10 +45,19 @@ export function UserAvatar({
       )}
       aria-hidden
     >
-      {initials(user.name)}
+      {photo ? (
+        <img
+          src={photo}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+          onError={() => setFailedURL(photo)}
+        />
+      ) : (
+        initials(user.name)
+      )}
     </span>
   );
-  return inner;
 }
 
 export function AvatarStack({ users, max = 4 }: { users: User[]; max?: number }) {

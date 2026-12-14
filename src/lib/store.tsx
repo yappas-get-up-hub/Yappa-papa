@@ -1,11 +1,18 @@
-import { createContext, useContext, useMemo, useReducer, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 
+import { useAuth } from "./auth";
 import { initialState } from "./mock-data";
 import { reducer, type NewCheckInInput, type ProfileDetails } from "./store-reducer";
 import type { AppState, CheckIn, Restaurant, User } from "./types";
+import { loadUserProfile, saveUserProfile, type BirthdayFormat } from "./user-profile";
+
+/** "local" = no signed-in Firebase user, so profile edits stay in memory. */
+export type ProfileSync = "local" | "loading" | "ready" | "error";
 
 interface StoreValue {
-  updateProfile: (details: ProfileDetails) => void;
+  /** Applies the change locally, then saves it to the signed-in user's Firestore document. */
+  updateProfile: (details: ProfileDetails) => Promise<void>;
+  profileSync: ProfileSync;
   state: AppState;
   me: User;
   getUser: (id: string) => User | undefined;
@@ -33,6 +40,41 @@ const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const { user: authUser } = useAuth();
+  const authUid = authUser?.uid ?? null;
+  const [profileSync, setProfileSync] = useState<ProfileSync>("local");
+  const birthdayFormat = useRef<BirthdayFormat>("string");
+
+  // Load the signed-in user's profile document and overlay it on the current user.
+  useEffect(() => {
+    if (!authUser) {
+      setProfileSync("local");
+      return;
+    }
+    let cancelled = false;
+    setProfileSync("loading");
+    loadUserProfile(authUser.uid)
+      .then((loaded) => {
+        if (cancelled) return;
+        if (!loaded) return setProfileSync("local");
+        birthdayFormat.current = loaded.birthdayFormat;
+        // Fall back to the Google account for name and photo the document doesn't have yet.
+        const fallback = {
+          ...(authUser.displayName ? { name: authUser.displayName } : {}),
+          ...(authUser.photoURL ? { photoURL: authUser.photoURL } : {}),
+        };
+        dispatch({ type: "hydrateProfile", details: { ...fallback, ...loaded.details } });
+        setProfileSync("ready");
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        console.error("Couldn't load profile from Firestore", error);
+        setProfileSync("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser]);
 
   const value = useMemo<StoreValue>(() => {
     const userMap = new Map(state.users.map((u) => [u.id, u]));
@@ -42,7 +84,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return {
       state,
       me,
-      updateProfile: (details) => dispatch({ type: "updateProfile", details }),
+      profileSync,
+      updateProfile: async (details) => {
+        // Never write form values that weren't loaded from the document first.
+        if (authUid && profileSync !== "ready") throw new Error("Your profile hasn't loaded yet, so it can't be saved.");
+        dispatch({ type: "updateProfile", details });
+        if (authUid) await saveUserProfile(authUid, details, birthdayFormat.current);
+      },
       setProfileFavorites: (restaurantIds) => dispatch({ type: "setProfileFavorites", restaurantIds }),
       reactToFavorite: (profileId, restaurantId, reaction) => dispatch({ type: "reactToFavorite", profileId, restaurantId, reaction }),
       getUser: (id) => userMap.get(id),
@@ -74,7 +122,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       isSaved: (restaurantId) => state.saved.includes(restaurantId),
       isFollowing: (userId) => me.following.includes(userId),
     };
-  }, [state]);
+  }, [state, authUid, profileSync]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

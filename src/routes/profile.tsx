@@ -1,12 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Save } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 import { userSlug } from "@/lib/user-slug";
 import { useStore } from "@/lib/store";
+import type { ProfileDetails } from "@/lib/store-reducer";
+import type { User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ProfilePhotoPicker } from "@/components/profile-photo-picker";
 import { UserAvatar } from "@/components/user-avatar";
 
 export const Route = createFileRoute("/profile")({
@@ -24,7 +27,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function MyProfile() {
-  const { me, state, getRestaurant, updateProfile } = useStore();
+  const { me, state, getRestaurant, updateProfile, profileSync } = useStore();
   const cuisineCounts = new Map<string, number>();
   state.checkIns.filter((checkIn) => checkIn.userId === me.id).forEach((checkIn) => {
     const restaurant = getRestaurant(checkIn.restaurantId);
@@ -32,25 +35,20 @@ function MyProfile() {
   });
   const topCuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
   const maxCuisine = topCuisines[0]?.[1] ?? 1;
-  const [details, setDetails] = useState({ name: me.name, handle: me.handle, bio: me.bio, city: me.city, birthDate: me.birthDate ?? "" });
-  const [saved, setSaved] = useState(false);
-  const change = (key: keyof typeof details, value: string) => { setDetails((current) => ({ ...current, [key]: value })); setSaved(false); };
   return <section className="px-4 pt-6 sm:px-6 lg:px-0 lg:pt-0">
     <Button asChild variant="ghost" size="sm" className="mb-5 px-0"><Link to="/users/$userSlug" params={{ userSlug: userSlug(me) }}><ArrowLeft /> Back to You</Link></Button>
     <div className="flex items-center gap-4 border-b border-border pb-6">
       <UserAvatar user={me} size="lg" />
       <div><h1 className="text-3xl font-semibold">Personal details</h1><p className="mt-1 text-sm text-muted-foreground">@{me.handle}</p></div>
     </div>
-    <form className="space-y-6 py-6" onSubmit={(event) => { event.preventDefault(); updateProfile(details); setSaved(true); }}>
-      <div className="grid gap-6 sm:grid-cols-2">
-        <label className="space-y-2 text-sm font-semibold">Full name<Input value={details.name} onChange={(event) => change("name", event.target.value)} required maxLength={80} autoComplete="name" className="mt-2" /></label>
-        <label className="space-y-2 text-sm font-semibold">Username<Input value={details.handle} onChange={(event) => change("handle", event.target.value)} required maxLength={40} autoComplete="username" className="mt-2" /></label>
-        <label className="space-y-2 text-sm font-semibold">Birthday<Input type="date" value={details.birthDate} onChange={(event) => change("birthDate", event.target.value)} autoComplete="bday" className="mt-2" /></label>
-        <label className="space-y-2 text-sm font-semibold">Location<Input value={details.city} onChange={(event) => change("city", event.target.value)} placeholder="City, state or country" maxLength={100} autoComplete="address-level2" className="mt-2" /></label>
-      </div>
-      <label className="block text-sm font-semibold">About you<Textarea value={details.bio} onChange={(event) => change("bio", event.target.value)} maxLength={500} rows={4} className="mt-2" /></label>
-      <div className="flex items-center gap-4"><Button type="submit"><Save /> Save details</Button>{saved && <p role="status" className="text-sm text-sage">Details saved</p>}</div>
-    </form>
+    {profileSync === "loading" ? (
+      <p role="status" className="py-6 text-sm text-muted-foreground">Loading your profile…</p>
+    ) : profileSync === "error" ? (
+      <p role="alert" className="py-6 text-sm text-destructive">Couldn't load your profile. Refresh the page to try again.</p>
+    ) : (
+      // Remount once loading finishes so the form starts from the loaded document.
+      <ProfileForm key={profileSync} me={me} updateProfile={updateProfile} />
+    )}
     {topCuisines.length > 0 && (
       <section aria-label="Taste profile" className="border-t border-border py-6">
         <h2 className="mb-4 text-xl font-semibold">Taste profile</h2>
@@ -68,4 +66,45 @@ function MyProfile() {
       </section>
     )}
   </section>;
+}
+
+function ProfileForm({ me, updateProfile }: { me: User; updateProfile: (details: ProfileDetails) => Promise<void> }) {
+  const [details, setDetails] = useState({
+    name: me.name, handle: me.handle, bio: me.bio, city: me.city, birthDate: me.birthDate ?? "", photoURL: me.photoURL ?? "",
+  });
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [error, setError] = useState("");
+  const change = (key: keyof typeof details, value: string) => { setDetails((current) => ({ ...current, [key]: value })); setStatus("idle"); };
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setStatus("saving");
+    try {
+      await updateProfile(details);
+      setStatus("saved");
+    } catch (err) {
+      console.error("Couldn't save profile", err);
+      setError(err instanceof Error && err.message.includes("permission") ? "Firestore refused the save. Check the security rules." : "Couldn't save your details. Try again.");
+      setStatus("error");
+    }
+  };
+  return (
+    <form className="space-y-6 py-6" onSubmit={submit}>
+      <div className="flex items-center gap-4">
+        <ProfilePhotoPicker user={{ ...me, name: details.name || me.name }} value={details.photoURL} onChange={(photoURL) => change("photoURL", photoURL)} />
+        <div className="text-sm"><p className="font-semibold">Profile image</p><p className="text-muted-foreground">Click your photo to change it, then save your details.</p></div>
+      </div>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <label className="space-y-2 text-sm font-semibold">Full name<Input value={details.name} onChange={(event) => change("name", event.target.value)} required maxLength={80} autoComplete="name" className="mt-2" /></label>
+        <label className="space-y-2 text-sm font-semibold">Username<Input value={details.handle} onChange={(event) => change("handle", event.target.value)} required maxLength={40} autoComplete="username" className="mt-2" /></label>
+        <label className="space-y-2 text-sm font-semibold">Birthday<Input type="date" value={details.birthDate} onChange={(event) => change("birthDate", event.target.value)} autoComplete="bday" className="mt-2" /></label>
+        <label className="space-y-2 text-sm font-semibold">Location<Input value={details.city} onChange={(event) => change("city", event.target.value)} placeholder="City, state or country" maxLength={100} autoComplete="address-level2" className="mt-2" /></label>
+      </div>
+      <label className="block text-sm font-semibold">About you<Textarea value={details.bio} onChange={(event) => change("bio", event.target.value)} maxLength={500} rows={4} className="mt-2" /></label>
+      <div className="flex items-center gap-4">
+        <Button type="submit" disabled={status === "saving"}><Save /> {status === "saving" ? "Saving…" : "Save details"}</Button>
+        {status === "saved" && <p role="status" className="text-sm text-sage">Details saved</p>}
+        {status === "error" && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      </div>
+    </form>
+  );
 }

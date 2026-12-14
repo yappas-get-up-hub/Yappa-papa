@@ -1,6 +1,42 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Profile fields the app edits: bio, birthday, city, handle, name, photoURL.
+    function profileFields() {
+      return ['bio', 'birthday', 'city', 'handle', 'name', 'photoURL'];
+    }
+
+    // Empty, a web link (e.g. the Google account photo), or a small image the app
+    // resized in the browser and stored inline as a data URL.
+    function validPhoto(photo) {
+      return photo is string && (
+        photo == ''
+        || (photo.matches('https://.*') && photo.size() <= 2048)
+        || (photo.matches('data:image/(jpeg|png|webp);base64,.*') && photo.size() <= 200000)
+      );
+    }
+
+    function validProfile(data) {
+      return data.get('name', '') is string && data.get('name', '').size() <= 80
+        && data.get('handle', '') is string && data.get('handle', '').size() <= 40
+        && data.get('bio', '') is string && data.get('bio', '').size() <= 500
+        && data.get('city', '') is string && data.get('city', '').size() <= 100
+        && validPhoto(data.get('photoURL', ''))
+        && (!('birthday' in data) || data.birthday is string || data.birthday is timestamp);
+    }
+
+    // Each signed-in user reads and writes only their own document. Updates may
+    // change only the profile fields, so other fields on the document are kept.
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(profileFields())
+        && validProfile(request.resource.data);
+      allow update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(profileFields())
+        && validProfile(request.resource.data);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

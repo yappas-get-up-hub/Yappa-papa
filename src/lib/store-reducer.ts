@@ -1,6 +1,6 @@
 import type { AppState, AspectRatings, CheckIn, User } from "./types";
 
-export type ProfileDetails = Pick<User, "name" | "handle" | "bio" | "city" | "birthDate">;
+export type ProfileDetails = Pick<User, "name" | "handle" | "bio" | "city" | "birthDate" | "photoURL">;
 
 export interface NewCheckInInput {
   restaurantId: string;
@@ -14,6 +14,7 @@ export interface NewCheckInInput {
 
 export type Action =
   | { type: "updateProfile"; details: ProfileDetails }
+  | { type: "hydrateProfile"; details: Partial<ProfileDetails> }
   | { type: "addCheckIn"; input: NewCheckInInput; id: string; createdAt: string }
   | { type: "toggleLike"; checkInId: string }
   | { type: "addComment"; checkInId: string; text: string; id: string; createdAt: string }
@@ -33,6 +34,15 @@ export function reducer(state: AppState, action: Action): AppState {
         ...user, ...action.details, name, handle, bio: action.details.bio.trim(), city: action.details.city.trim(),
         birthDate: action.details.birthDate || undefined,
         birthday: action.details.birthDate ? action.details.birthDate.slice(5) : undefined,
+        photoURL: action.details.photoURL?.trim() || undefined,
+      } : user) };
+    }
+    case "hydrateProfile": {
+      // Overlay fields loaded from the backend; fields it lacks keep their current values.
+      const { details } = action;
+      return { ...state, users: state.users.map((user) => user.id === me ? {
+        ...user, ...details,
+        ...(details.birthDate ? { birthday: details.birthDate.slice(5) } : {}),
       } : user) };
     }
     case "setProfileFavorites": {

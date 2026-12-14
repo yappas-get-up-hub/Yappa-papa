@@ -12,6 +12,7 @@ export interface User {
   following: string[];
   birthday?: string | undefined;
   birthDate?: string | undefined;
+  photoURL?: string | undefined;
 }
 
 export interface Restaurant {
