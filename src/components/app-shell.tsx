@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Bookmark, Compass, Home, LogOut, Pencil, Plus, User as UserIcon } from "lucide-react";
+import { Bookmark, Compass, Home, LogOut, Pencil, Plus, User as UserIcon, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
@@ -11,11 +11,13 @@ import { restaurantStats, timeAgo } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { REFERENCE_NOW } from "@/lib/mock-data";
 import { useStore } from "@/lib/store";
+import { publicProfileUser } from "@/lib/use-public-profile";
 import { userSlug } from "@/lib/user-slug";
 
 const NAV = [
   { to: "/feed", label: "Feed", icon: Home, exact: true },
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
+  { to: "/circle", label: "My Dining Circle", icon: Users, exact: false },
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
   { to: "/users/$userSlug", label: "You", icon: UserIcon, exact: true },
 ] as const;
@@ -29,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className={isMap ? "flex w-full" : "flex w-full gap-8 px-0 lg:px-6"}>
         <DesktopSidebar />
         <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pt-8"}>{children}</main>
-        {!isMap && pathname !== "/friends" && pathname !== "/profile" && <RightRail />}
+        {!isMap && pathname !== "/friends" && pathname !== "/circle" && pathname !== "/profile" && <RightRail />}
       </div>
       <MobileNav />
     </div>
@@ -108,9 +110,12 @@ function MobileHeader() {
 }
 
 function RightRail() {
-  const { state, me, getUser, getRestaurant } = useStore();
+  const { state, me, authUid, getUser, getRestaurant } = useStore();
   const pathname = useLocation({ select: (location) => location.pathname });
-  const profileUser = pathname.startsWith("/users/") ? state.users.find((user) => userSlug(user) === pathname.slice(7)) : pathname === "/profile" ? me : pathname.startsWith("/u/") ? getUser(decodeURIComponent(pathname.slice(3))) : undefined;
+  const personUid = pathname.startsWith("/people/") ? decodeURIComponent(pathname.slice(8)) : "";
+  const profileUser = personUid
+    ? personUid === authUid ? me : publicProfileUser({ uid: personUid, name: "", handle: "", bio: "", photoURL: "" })
+    : pathname.startsWith("/users/") ? state.users.find((user) => userSlug(user) === pathname.slice(7)) : pathname === "/profile" ? me : pathname.startsWith("/u/") ? getUser(decodeURIComponent(pathname.slice(3))) : undefined;
 
   if (profileUser) {
     return (
@@ -227,15 +232,15 @@ function RightRail() {
 function MobileNav() {
   const { me } = useStore();
   const items = NAV;
-  const left = items.slice(0, 2);
-  const right = items.slice(2);
+  const left = items.slice(0, 3);
+  const right = items.slice(3);
   const item = ({ to, label, icon: Icon, exact }: (typeof NAV)[number]) => (
     <Link
       key={to}
       to={to}
       params={{ userSlug: userSlug(me) }}
       activeOptions={{ exact }}
-      className="flex flex-1 flex-col items-center gap-1 py-2 text-[0.68rem] font-medium text-muted-foreground transition-colors"
+      className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-center text-[0.68rem] font-medium leading-tight text-muted-foreground transition-colors"
       activeProps={{ className: "text-foreground font-semibold" }}
     >
       <Icon className="h-[1.35rem] w-[1.35rem]" />

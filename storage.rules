@@ -1,0 +1,19 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Check-in photos live under checkIns/{userId}/{checkInId}/. Signed-in people can view
+    // them; only that user can upload (images up to 10 MB) or delete, so nobody can add
+    // photos on someone else's behalf.
+    match /checkIns/{userId}/{checkInId}/{fileName} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

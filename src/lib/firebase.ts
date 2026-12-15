@@ -2,6 +2,7 @@ import { initializeApp, getApps, type FirebaseApp, type FirebaseOptions } from "
 import { getAnalytics, isSupported as analyticsSupported } from "firebase/analytics";
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
+import { getStorage, type FirebaseStorage } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: import.meta.env["VITE_FIREBASE_API_KEY"] as string | undefined,
@@ -15,19 +16,21 @@ const firebaseConfig = {
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
-    firebaseConfig.authDomain &&
-    firebaseConfig.projectId &&
-    firebaseConfig.appId,
+  firebaseConfig.authDomain &&
+  firebaseConfig.projectId &&
+  firebaseConfig.appId,
 );
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
+let storage: FirebaseStorage | null = null;
 
 if (isFirebaseConfigured) {
   app = getApps().length ? getApps()[0]! : initializeApp(firebaseConfig as FirebaseOptions);
   auth = getAuth(app);
   db = getFirestore(app);
+  if (firebaseConfig.storageBucket) storage = getStorage(app);
 }
 
 let analyticsPromise: Promise<ReturnType<typeof getAnalytics> | null> | null = null;
@@ -45,4 +48,4 @@ function initAnalytics() {
 
 void initAnalytics();
 
-export { app, auth, db, firebaseConfig, initAnalytics };
+export { app, auth, db, firebaseConfig, initAnalytics, storage };

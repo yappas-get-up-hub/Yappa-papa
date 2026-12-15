@@ -3,11 +3,15 @@ import { BookOpen, Grid3x3, MapPin, MessageSquareQuote, Pencil } from "lucide-re
 import { useState } from "react";
 
 import { CheckInCard } from "@/components/checkin-card";
+import { FollowersStat } from "@/components/followers-dialog";
 import { ProfileFavorites } from "@/components/profile-favorites";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
+import { useCheckInCount } from "@/lib/check-in-count";
+import { useUserCheckIns } from "@/lib/check-ins";
 import { average, formatDate } from "@/lib/format";
+import { followUser, mutualFollowCount, unfollowUser, useFollows } from "@/lib/follows";
 import { useStore } from "@/lib/store";
 import type { CheckIn, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -15,15 +19,73 @@ import { cn } from "@/lib/utils";
 type Tab = "diary" | "photos" | "reviews";
 
 export function ProfileView({ user }: { user: User }) {
-  const { state, me, isFollowing, toggleFollow } = useStore();
+  const { state, me, authUid, isFollowing, toggleFollow } = useStore();
   const [tab, setTab] = useState<Tab>("diary");
   const isMe = user.id === me.id;
   const checkIns = state.checkIns.filter((c) => c.userId === user.id);
   const places = new Set(checkIns.map((c) => c.restaurantId));
   const followers = state.users.filter((u) => u.following.includes(user.id)).length;
-  const avg = average(checkIns.map((c) => c.rating));
 
-  const following = isFollowing(user.id);
+  // Real (Firestore) people are followed through the follows collection; sample people stay
+  // in the local store. Never on your own page.
+  // The profile's Firebase uid: yours when signed in, or a real person's.
+  const profileUid = isMe ? authUid : (user.firestoreId ?? null);
+  const firestoreUid = !isMe && profileUid !== authUid ? profileUid : null;
+  const follows = useFollows(profileUid, authUid);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [followError, setFollowError] = useState("");
+  const following = firestoreUid ? follows.isFollowing : isFollowing(user.id);
+  const canFollow = firestoreUid
+    ? Boolean(authUid)
+    : !isMe && state.users.some((u) => u.id === user.id);
+  const followerCount = profileUid ? follows.followerCount : followers;
+  // Real accounts (and yours when signed in): count of their documents in Firestore checkIns.
+  const firestoreCheckIns = useCheckInCount(profileUid);
+  const checkInCount = profileUid ? (firestoreCheckIns ?? "—") : checkIns.length;
+  // Diary, Photos and Reviews: Firestore check-ins for real accounts; on your own page, merged with
+  // the ones in the app (a check-in you just posted is in both, under the same id). Newest first.
+  const firestoreDiary = useUserCheckIns(profileUid, user.id);
+  const diaryLoading = Boolean(profileUid) && firestoreDiary === null;
+  const profileCheckIns = !profileUid
+    ? checkIns
+    : [
+        ...(firestoreDiary ?? []),
+        ...(isMe ? checkIns.filter((c) => !firestoreDiary?.some((f) => f.id === c.id)) : []),
+      ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Places: distinct restaurantIds among their Firestore check-ins (repeat visits count once).
+  const placeCount = profileUid
+    ? firestoreDiary
+      ? new Set(firestoreDiary.map((c) => c.restaurantId).filter(Boolean)).size
+      : "—"
+    : places.size;
+  // Avg ★: mean overall rating of their Firestore check-ins ("—" while loading or with none).
+  const ratedCheckIns = profileUid ? firestoreDiary : checkIns;
+  const avgRating =
+    ratedCheckIns && ratedCheckIns.length
+      ? average(ratedCheckIns.map((c) => c.rating)).toFixed(1)
+      : "—";
+  // Likes and comments live only in the app's local data, so cards for other check-ins are read-only.
+  const localIds = new Set(state.checkIns.map((c) => c.id));
+  // Friends = people who follow each other (both directions).
+  const friendCount = profileUid
+    ? mutualFollowCount(follows.followerIds, follows.followingIds)
+    : state.users.filter((u) => u.following.includes(user.id) && user.following.includes(u.id))
+        .length;
+
+  const onFollowClick = async () => {
+    if (!firestoreUid || !authUid) return toggleFollow(user.id);
+    setFollowBusy(true);
+    setFollowError("");
+    try {
+      if (following) await unfollowUser(authUid, firestoreUid);
+      else await followUser(authUid, firestoreUid);
+    } catch (error) {
+      console.error("Couldn't update follow", error);
+      setFollowError(following ? "Couldn't unfollow. Try again." : "Couldn't follow. Try again.");
+    } finally {
+      setFollowBusy(false);
+    }
+  };
 
   return (
     <div>
@@ -32,45 +94,52 @@ export function ProfileView({ user }: { user: User }) {
           <UserAvatar user={user} size="xl" className="h-20 w-20 text-2xl sm:h-24 sm:w-24 sm:text-3xl" />
           <div className="min-w-0 flex-1 pt-1">
             <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">{user.name}</h1>
-            <p className="text-sm text-muted-foreground">@{user.handle}</p>
-            <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-              <MapPin className="h-3 w-3" /> {user.city}
-            </p>
+            {user.handle && <p className="text-sm text-muted-foreground">@{user.handle}</p>}
+            {user.city && (
+              <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                <MapPin className="h-3 w-3" /> {user.city}
+              </p>
+            )}
             {isMe && <Button asChild variant="link" size="sm" className="mt-2 px-0 lg:hidden"><Link to="/profile"><Pencil /> Personal details</Link></Button>}
           </div>
         </div>
-        <p className="mt-4 font-display text-lg italic leading-snug text-foreground/85">{user.bio}</p>
+        {user.bio && <p className="mt-4 font-display text-lg italic leading-snug text-foreground/85">{user.bio}</p>}
         <div className="lg:hidden">
           <ProfileFavorites user={user} />
         </div>
 
-        {!isMe && (
+        {canFollow && (
           <div className="mt-5 flex gap-2">
             <Button
               variant={following ? "outline" : "ink"}
               className="flex-1"
-              onClick={() => toggleFollow(user.id)}
+              onClick={() => void onFollowClick()}
+              disabled={followBusy || (Boolean(firestoreUid) && follows.status === "loading")}
               aria-pressed={following}
             >
               {following ? "Following" : "Follow"}
             </Button>
           </div>
         )}
+        {followError && <p role="alert" className="mt-2 text-sm text-destructive">{followError}</p>}
 
-        {isMe && (
-          <Button asChild variant="link" className="mt-4 h-auto w-full justify-between rounded-none p-0 text-foreground shadow-none">
-            <Link to="/friends">
-              <span>Friends</span>
-              <span className="text-primary">{me.following.length}</span>
-            </Link>
-          </Button>
-        )}
+        <Button asChild variant="link" className="mt-4 h-auto w-full justify-between rounded-none p-0 text-foreground shadow-none">
+          <Link to="/friends" search={{ of: isMe ? undefined : user.id }}>
+            <span>Friends</span>
+            <span className="text-primary">{friendCount}</span>
+          </Link>
+        </Button>
 
         <dl className="mt-6 grid grid-cols-4 divide-x divide-border rounded-2xl bg-paper py-4 text-center shadow-soft">
-          <Stat label="Check-ins" value={checkIns.length} />
-          <Stat label="Places" value={places.size} />
-          <Stat label="Avg ★" value={checkIns.length ? avg.toFixed(1) : "—"} />
-          <Stat label="Followers" value={followers} />
+          <Stat label="Check-ins" value={checkInCount} />
+          <Stat label="Places" value={placeCount} />
+          <Stat label="Avg ★" value={avgRating} />
+          <FollowersStat
+            user={user}
+            count={followerCount}
+            firestoreUid={profileUid}
+            followerIds={follows.followerIds}
+          />
         </dl>
 
       </section>
@@ -103,15 +172,23 @@ export function ProfileView({ user }: { user: User }) {
       </div>
 
       <div className="pt-4">
-        {checkIns.length === 0 && (
+        {diaryLoading ? (
+          <p className="px-4 py-16 text-center text-muted-foreground">Loading check-ins…</p>
+        ) : profileCheckIns.length === 0 && (
           <p className="px-4 py-16 text-center text-muted-foreground">No check-ins yet.</p>
         )}
-        {tab === "diary" && <Diary checkIns={checkIns} />}
-        {tab === "photos" && <PhotoGrid checkIns={checkIns} />}
+        {tab === "diary" && <Diary checkIns={profileCheckIns} />}
+        {tab === "photos" && <PhotoGrid checkIns={profileCheckIns} />}
         {tab === "reviews" && (
           <div className="space-y-6 px-3 sm:px-6 lg:px-0">
-            {checkIns.map((c, i) => (
-              <CheckInCard key={c.id} checkIn={c} index={i} />
+            {profileCheckIns.map((c, i) => (
+              <CheckInCard
+                key={c.id}
+                checkIn={c}
+                index={i}
+                author={user}
+                readOnly={!localIds.has(c.id)}
+              />
             ))}
           </div>
         )}

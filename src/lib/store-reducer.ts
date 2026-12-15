@@ -15,6 +15,7 @@ export interface NewCheckInInput {
 export type Action =
   | { type: "updateProfile"; details: ProfileDetails }
   | { type: "hydrateProfile"; details: Partial<ProfileDetails> }
+  | { type: "setProfilePhoto"; photoURL: string }
   | { type: "addCheckIn"; input: NewCheckInInput; id: string; createdAt: string }
   | { type: "toggleLike"; checkInId: string }
   | { type: "addComment"; checkInId: string; text: string; id: string; createdAt: string }
@@ -36,6 +37,10 @@ export function reducer(state: AppState, action: Action): AppState {
         birthday: action.details.birthDate ? action.details.birthDate.slice(5) : undefined,
         photoURL: action.details.photoURL?.trim() || undefined,
       } : user) };
+    }
+    case "setProfilePhoto": {
+      const photoURL = action.photoURL.trim() || undefined;
+      return { ...state, users: state.users.map((user) => user.id === me ? { ...user, photoURL } : user) };
     }
     case "hydrateProfile": {
       // Overlay fields loaded from the backend; fields it lacks keep their current values.

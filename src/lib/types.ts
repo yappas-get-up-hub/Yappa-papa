@@ -13,6 +13,8 @@ export interface User {
   birthday?: string | undefined;
   birthDate?: string | undefined;
   photoURL?: string | undefined;
+  /** Firebase Auth uid when this profile is backed by Firestore; its Top Three then comes from topRestaurants. */
+  firestoreId?: string | undefined;
 }
 
 export interface Restaurant {

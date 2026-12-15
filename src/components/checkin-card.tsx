@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Heart, MapPin, MessageCircle, Send } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { PhotoCarousel } from "@/components/photo-carousel";
 import { Stars } from "@/components/stars";
@@ -8,12 +8,30 @@ import { UserAvatar } from "@/components/user-avatar";
 import { ASPECTS, priceLabel, timeAgo } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { userSlug } from "@/lib/user-slug";
-import type { CheckIn } from "@/lib/types";
+import type { CheckIn, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function CheckInCard({ checkIn, index = 0, hideAspectRatings = false, hideDishTags = false, enablePhotoViewer = false }: { checkIn: CheckIn; index?: number; hideAspectRatings?: boolean; hideDishTags?: boolean; enablePhotoViewer?: boolean }) {
+export function CheckInCard({
+  checkIn,
+  index = 0,
+  hideAspectRatings = false,
+  hideDishTags = false,
+  enablePhotoViewer = false,
+  author,
+  readOnly = false,
+}: {
+  checkIn: CheckIn;
+  index?: number;
+  hideAspectRatings?: boolean;
+  hideDishTags?: boolean;
+  enablePhotoViewer?: boolean;
+  /** The poster, when they aren't in the app's local data (a real Firestore account). */
+  author?: User | undefined;
+  /** Hides likes and comments, which aren't saved for Firestore check-ins yet. */
+  readOnly?: boolean;
+}) {
   const { getUser, getRestaurant, me, toggleLike, toggleSave, isSaved, addComment } = useStore();
-  const user = getUser(checkIn.userId);
+  const user = author ?? getUser(checkIn.userId);
   const restaurant = getRestaurant(checkIn.restaurantId);
   const [showComments, setShowComments] = useState(checkIn.comments.length > 0 && index < 2);
   const [draft, setDraft] = useState("");
@@ -35,18 +53,14 @@ export function CheckInCard({ checkIn, index = 0, hideAspectRatings = false, hid
       style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}
     >
       <header className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
-        <Link to="/users/$userSlug" params={{ userSlug: userSlug(user) }}>
+        <AuthorLink user={user} isMine={isMine}>
           <UserAvatar user={user} size="md" />
-        </Link>
+        </AuthorLink>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm">
-            <Link
-              to="/users/$userSlug"
-              params={{ userSlug: userSlug(user) }}
-              className="font-semibold hover:underline"
-            >
+            <AuthorLink user={user} isMine={isMine} className="font-semibold hover:underline">
               {isMine ? "You" : user.name}
-            </Link>
+            </AuthorLink>
             <span className="text-muted-foreground"> checked in at</span>
           </p>
           <Link
@@ -65,34 +79,41 @@ export function CheckInCard({ checkIn, index = 0, hideAspectRatings = false, hid
         alt={`${restaurant.name} by ${user.name}`}
         className="h-[52dvh] sm:h-[56dvh]"
         enableFullView={enablePhotoViewer}
-        onDoubleTap={() => !liked && like()}
+        onDoubleTap={() => !readOnly && !liked && like()}
       />
 
       <div className="space-y-4 px-4 pb-4 pt-3.5 sm:px-5 sm:pb-5">
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={like}
-            aria-label={liked ? "Unlike" : "Like"}
-            aria-pressed={liked}
-            className="-ml-2 flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-muted"
-          >
-            <Heart
-              key={pop}
-              className={cn("h-5 w-5", liked ? "animate-heart text-primary" : "text-foreground")}
-              fill={liked ? "currentColor" : "none"}
-            />
-            <span className="tabular-nums">{checkIn.likes.length}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowComments((s) => !s)}
-            aria-label="Comments"
-            className="flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-muted"
-          >
-            <MessageCircle className="h-5 w-5" />
-            <span className="tabular-nums">{checkIn.comments.length}</span>
-          </button>
+          {!readOnly && (
+            <>
+              <button
+                type="button"
+                onClick={like}
+                aria-label={liked ? "Unlike" : "Like"}
+                aria-pressed={liked}
+                className="-ml-2 flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-muted"
+              >
+                <Heart
+                  key={pop}
+                  className={cn(
+                    "h-5 w-5",
+                    liked ? "animate-heart text-primary" : "text-foreground",
+                  )}
+                  fill={liked ? "currentColor" : "none"}
+                />
+                <span className="tabular-nums">{checkIn.likes.length}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowComments((s) => !s)}
+                aria-label="Comments"
+                className="flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-muted"
+              >
+                <MessageCircle className="h-5 w-5" />
+                <span className="tabular-nums">{checkIn.comments.length}</span>
+              </button>
+            </>
+          )}
           <span className="ml-auto" />
           <button
             type="button"
@@ -126,28 +147,30 @@ export function CheckInCard({ checkIn, index = 0, hideAspectRatings = false, hid
           </p>
         )}
 
-        {!hideAspectRatings && <div className="rounded-2xl bg-muted/70 p-3">
-        <dl className="grid grid-cols-4 gap-3">
-          {ASPECTS.map(({ key, label }) => (
-            <div key={key} className="space-y-1.5">
-              <dt className="text-[0.65rem] font-semibold uppercase tracking-wider text-muted-foreground">
-                {label}
-              </dt>
-              <dd className="flex gap-0.5" aria-label={`${label} ${checkIn.aspects[key]} of 5`}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <span
-                    key={n}
-                    className={cn(
-                      "h-1.5 flex-1 rounded-full",
-                      n <= checkIn.aspects[key] ? "bg-sage" : "bg-border",
-                    )}
-                  />
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        </div>}
+        {!hideAspectRatings && (
+          <div className="rounded-2xl bg-muted/70 p-3">
+            <dl className="grid grid-cols-4 gap-3">
+              {ASPECTS.map(({ key, label }) => (
+                <div key={key} className="space-y-1.5">
+                  <dt className="text-[0.65rem] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {label}
+                  </dt>
+                  <dd className="flex gap-0.5" aria-label={`${label} ${checkIn.aspects[key]} of 5`}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <span
+                        key={n}
+                        className={cn(
+                          "h-1.5 flex-1 rounded-full",
+                          n <= checkIn.aspects[key] ? "bg-sage" : "bg-border",
+                        )}
+                      />
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
 
         {!hideDishTags && checkIn.dishes.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -162,7 +185,7 @@ export function CheckInCard({ checkIn, index = 0, hideAspectRatings = false, hid
           </div>
         )}
 
-        {showComments && (
+        {!readOnly && showComments && (
           <div className="space-y-3 border-t border-border pt-3">
             {checkIn.comments.map((cm) => {
               const author = getUser(cm.userId);
@@ -171,7 +194,9 @@ export function CheckInCard({ checkIn, index = 0, hideAspectRatings = false, hid
                 <div key={cm.id} className="flex gap-2.5 text-sm">
                   <UserAvatar user={author} size="xs" className="mt-0.5" />
                   <p>
-                    <span className="font-semibold">{author.id === me.id ? "You" : author.name}</span>{" "}
+                    <span className="font-semibold">
+                      {author.id === me.id ? "You" : author.name}
+                    </span>{" "}
                     <span className="text-foreground/85">{cm.text}</span>
                   </p>
                 </div>
@@ -207,5 +232,31 @@ export function CheckInCard({ checkIn, index = 0, hideAspectRatings = false, hid
         )}
       </div>
     </article>
+  );
+}
+
+/** Links to the poster's profile: real accounts at /people/$uid, everyone else by slug. */
+function AuthorLink({
+  user,
+  isMine,
+  className,
+  children,
+}: {
+  user: User;
+  isMine: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  if (user.firestoreId && !isMine) {
+    return (
+      <Link to="/people/$uid" params={{ uid: user.firestoreId }} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <Link to="/users/$userSlug" params={{ userSlug: userSlug(user) }} className={className}>
+      {children}
+    </Link>
   );
 }

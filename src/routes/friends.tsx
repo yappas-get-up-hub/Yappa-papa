@@ -1,23 +1,21 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Search } from "lucide-react";
-import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
 
-import { PageHeader } from "@/components/page-header";
-import { Stars } from "@/components/stars";
-import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/user-avatar";
-import { timeAgo } from "@/lib/format";
+import { FriendsList } from "@/components/friends-list";
 import { useStore } from "@/lib/store";
-import { userSlug } from "@/lib/user-slug";
-import type { User } from "@/lib/types";
+import { PUBLIC_USER_PREFIX, publicProfileUser, usePublicProfile } from "@/lib/use-public-profile";
 
 export const Route = createFileRoute("/friends")({
+  // `of` is the store id of the person whose friends to show (a sample id, or "fs:<uid>" for a
+  // real account); without it the page shows your own friends.
+  validateSearch: (search: Record<string, unknown>): { of?: string | undefined } => ({
+    of: typeof search["of"] === "string" && search["of"] ? search["of"] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Friends — Yappas" },
-      { name: "description", content: "Browse your friends' restaurant histories and find new people to follow." },
+      { name: "description", content: "See the people who follow each other on Yappas." },
       { property: "og:title", content: "Friends — Yappas" },
-      { property: "og:description", content: "Browse your friends' restaurant histories and find new people to follow." },
+      { property: "og:description", content: "See the people who follow each other on Yappas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -26,80 +24,27 @@ export const Route = createFileRoute("/friends")({
 });
 
 function FriendsPage() {
-  const { state, me } = useStore();
-  const [q, setQ] = useState("");
-  const match = (u: User) =>
-    !q.trim() || `${u.name} ${u.handle}`.toLowerCase().includes(q.trim().toLowerCase());
-
-  const following = state.users.filter((u) => me.following.includes(u.id) && match(u));
-
-  return (
-    <div>
-      <div className="px-4 pt-4 sm:px-6 lg:px-0 lg:pt-0">
-        <Button asChild variant="ghost" size="sm" className="mb-3 px-0">
-          <Link to="/users/$userSlug" params={{ userSlug: userSlug(me) }}><ArrowLeft /> Back to You</Link>
-        </Button>
-      </div>
-      <PageHeader eyebrow="Friends" title={<>Your dining <em className="text-primary">circle</em></>} />
-
-      <div className="px-4 sm:px-6 lg:px-0">
-        <label className="flex h-11 items-center gap-3 rounded-full border border-border bg-paper px-4 focus-within:ring-2 focus-within:ring-ring">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search friends"
-            aria-label="Search friends"
-            className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-
-        <h2 className="mb-3 mt-8 text-xl font-semibold">Following · {following.length}</h2>
-        <ul className="space-y-3">
-          {following.map((u) => (
-            <FriendRow key={u.id} user={u} />
-          ))}
-        </ul>
-
-        {following.length === 0 && <p className="py-8 text-center text-muted-foreground">{q.trim() ? "No friends found." : "No friends yet."}</p>}
-      </div>
-    </div>
-  );
+  const { of } = Route.useSearch();
+  const { me, authUid, getUser } = useStore();
+  if (of?.startsWith(PUBLIC_USER_PREFIX)) {
+    const uid = of.slice(PUBLIC_USER_PREFIX.length);
+    return uid === authUid ? <FriendsList subject={me} /> : <RealPersonFriends uid={uid} />;
+  }
+  const subject = of ? getUser(of) : me;
+  return subject ? <FriendsList subject={subject} /> : <NotFound />;
 }
 
-function FriendRow({ user }: { user: User }) {
-  const { state, getRestaurant, isFollowing, toggleFollow } = useStore();
-  const theirs = state.checkIns.filter((c) => c.userId === user.id);
-  const last = theirs[0];
-  const lastPlace = last && getRestaurant(last.restaurantId);
-  const following = isFollowing(user.id);
+function RealPersonFriends({ uid }: { uid: string }) {
+  const { status, profile } = usePublicProfile(uid);
+  if (status === "loading")
+    return <p className="px-4 py-24 text-center text-muted-foreground">Loading…</p>;
+  return profile ? <FriendsList subject={publicProfileUser(profile)} /> : <NotFound />;
+}
 
+function NotFound() {
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-card p-3 shadow-soft">
-      <Link to="/users/$userSlug" params={{ userSlug: userSlug(user) }} className="flex min-w-0 flex-1 items-center gap-3">
-        <UserAvatar user={user} size="lg" />
-        <div className="min-w-0 flex-1 leading-snug">
-          <p className="truncate font-semibold">{user.name}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            @{user.handle} · {theirs.length} check-ins
-          </p>
-          {last && lastPlace && (
-            <p className="mt-1 flex items-center gap-1.5 truncate text-xs">
-              <Stars value={last.rating} size={10} />
-              <span className="truncate font-medium">{lastPlace.name}</span>
-              <span className="text-muted-foreground">· {timeAgo(last.createdAt)}</span>
-            </p>
-          )}
-        </div>
-      </Link>
-      <Button
-        size="sm"
-        variant={following ? "outline" : "ink"}
-        onClick={() => toggleFollow(user.id)}
-        aria-pressed={following}
-      >
-        {following ? "Following" : "Follow"}
-      </Button>
-    </li>
+    <div className="px-4 py-24 text-center">
+      <h1 className="text-3xl font-semibold">Person not found</h1>
+    </div>
   );
 }

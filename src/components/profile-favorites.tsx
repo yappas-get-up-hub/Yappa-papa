@@ -2,12 +2,23 @@ import { Link } from "@tanstack/react-router";
 import { Check, Pencil, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { useId, useState } from "react";
 
+import { FirestoreTopThree } from "@/components/firestore-top-three";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
 import type { User } from "@/lib/types";
 
 export function ProfileFavorites({ user }: { user: User }) {
+  const { me, authUid } = useStore();
+  // Your own profile, when signed in, and any Firestore-backed profile use topRestaurants;
+  // sample-data profiles keep the in-memory list.
+  const firestoreId = user.id === me.id ? authUid : user.firestoreId;
+  const sample = <SampleProfileFavorites user={user} />;
+  if (firestoreId) return <FirestoreTopThree profileUserId={firestoreId} fallback={sample} />;
+  return sample;
+}
+
+function SampleProfileFavorites({ user }: { user: User }) {
   const headingId = useId();
   const { state, me, getRestaurant, setProfileFavorites, reactToFavorite, getUser } = useStore();
   const [editing, setEditing] = useState(false);

@@ -37,6 +37,138 @@ service cloud.firestore {
         && validProfile(request.resource.data);
     }
 
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // The signed-in account that owns {userId}. Every write below is tied to it, so
+    // nobody can write on behalf of someone else's account.
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Public profile: the fields any signed-in person may read (name, username, bio,
+    // photo), copied from the owner's private users document. Only the owner can
+    // create, change or delete their own copy, and only these four fields.
+    match /publicProfiles/{userId} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['name', 'handle', 'bio', 'photoURL'])
+        && validProfile(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Follows, keyed {followerId}_{followingId}. Anyone signed in can read them (for
+    // follower and following counts). Only the follower can create or remove their own
+    // follow, so nobody can follow or unfollow on someone else's behalf.
+    match /follows/{followId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.followerId == request.auth.uid
+        && request.resource.data.followingId is string
+        && request.resource.data.followingId != request.auth.uid
+        && followId == request.auth.uid + '_' + request.resource.data.followingId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly(['followerId', 'followingId', 'createdAt']);
+      allow delete: if signedIn() && resource.data.followerId == request.auth.uid;
+    }
+
+    // A detail rating (food, service, atmosphere, value): left out, or a whole number 1–5.
+    function validDetail(d, key) {
+      return !(key in d) || (d[key] is int && d[key] >= 1 && d[key] <= 5);
+    }
+
+    // Check-ins: signed-in people can read them (feeds and check-in counts). Only the poster
+    // can create one, always under their own userId, or delete it; nobody can post or remove
+    // check-ins on someone else's behalf. There is no edit path.
+    match /checkIns/{checkInId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.restaurantId is string
+        && exists(/databases/$(database)/documents/restaurants/$(request.resource.data.restaurantId))
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 0.5 && request.resource.data.rating <= 5
+        && request.resource.data.review is string && request.resource.data.review.size() <= 500
+        && request.resource.data.dishes is list && request.resource.data.dishes.size() <= 30
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 10
+        && request.resource.data.visitDate is timestamp
+        && request.resource.data.createdAt == request.time
+        && validDetail(request.resource.data, 'food')
+        && validDetail(request.resource.data, 'service')
+        && validDetail(request.resource.data, 'atmosphere')
+        && validDetail(request.resource.data, 'value')
+        && request.resource.data.keys().hasOnly(['userId', 'restaurantId', 'photos', 'rating',
+          'food', 'service', 'atmosphere', 'value', 'review', 'dishes', 'visitDate', 'createdAt']);
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Signed-in people can read restaurants (the Top Three picker lists them).
+    match /restaurants/{restaurantId} {
+      allow read: if signedIn();
+    }
+
+    // Top Three: one document per pick, keyed {userId}_{rank}.
+    function validTopEntry(entryId) {
+      let d = request.resource.data;
+      return d.userId == request.auth.uid
+        && d.rank is int && d.rank >= 1 && d.rank <= 3
+        && entryId == request.auth.uid + '_' + string(d.rank)
+        && d.restaurantId is string
+        && exists(/databases/$(database)/documents/restaurants/$(d.restaurantId))
+        && d.photo is string && d.photo.size() <= 200000
+        && d.likeCount is int && d.likeCount >= 0
+        && d.dislikeCount is int && d.dislikeCount >= 0
+        && d.keys().hasOnly(['rank', 'restaurantId', 'photo', 'userId', 'likeCount', 'dislikeCount', 'createdAt']);
+    }
+
+    // A visitor's like/dislike: only the two counts change, each by exactly the
+    // change in that visitor's restaurantVotes document in the same transaction.
+    function validReactionCount() {
+      let owner = resource.data.userId;
+      let voteId = request.auth.uid + '_' + owner + '_' + resource.data.restaurantId;
+      let votePath = /databases/$(database)/documents/restaurantVotes/$(voteId);
+      let before = exists(votePath) ? get(votePath).data.voteType : 'none';
+      let after = existsAfter(votePath) ? getAfter(votePath).data.voteType : 'none';
+      return request.auth.uid != owner
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'dislikeCount'])
+        && request.resource.data.likeCount == resource.data.likeCount
+          + (after == 'like' ? 1 : 0) - (before == 'like' ? 1 : 0)
+        && request.resource.data.dislikeCount == resource.data.dislikeCount
+          + (after == 'dislike' ? 1 : 0) - (before == 'dislike' ? 1 : 0);
+    }
+
+    match /topRestaurants/{entryId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validTopEntry(entryId);
+      allow update: if signedIn() && (
+        (resource.data.userId == request.auth.uid && validTopEntry(entryId))
+        || validReactionCount()
+      );
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // One reaction per visitor per pick, keyed {voterId}_{profileUserId}_{restaurantId}.
+    // Voters manage their own; a profile owner can clear votes on their own list.
+    match /restaurantVotes/{voteId} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid || resource.data.profileUserId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.profileUserId is string
+        && request.resource.data.profileUserId != request.auth.uid
+        && request.resource.data.restaurantId is string
+        && voteId == request.auth.uid + '_' + request.resource.data.profileUserId + '_' + request.resource.data.restaurantId
+        && request.resource.data.voteType in ['like', 'dislike']
+        && request.resource.data.keys().hasOnly(['userId', 'profileUserId', 'restaurantId', 'voteType', 'createdAt']);
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voteType'])
+        && request.resource.data.voteType in ['like', 'dislike'];
+      allow delete: if signedIn()
+        && (resource.data.userId == request.auth.uid || resource.data.profileUserId == request.auth.uid);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

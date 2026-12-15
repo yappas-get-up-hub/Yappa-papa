@@ -6,12 +6,13 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { StarInput } from "@/components/stars";
 import { Button } from "@/components/ui/button";
+import { MAX_CHECK_IN_PHOTO_BYTES, MAX_CHECK_IN_PHOTOS } from "@/lib/check-ins";
 import { ASPECTS, priceLabel } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import type { AspectKey, AspectRatings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const MAX_PHOTOS = 10;
+const MAX_PHOTOS = MAX_CHECK_IN_PHOTOS;
 
 const RATING_WORDS: Record<number, string> = {
   0.5: "Regret",
@@ -47,11 +48,14 @@ export const Route = createFileRoute("/check-in")({
 function CheckInPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { state, getRestaurant, addCheckIn } = useStore();
+  const { state, authUid, firestoreRestaurants, postCheckIn } = useStore();
 
   const [restaurantId, setRestaurantId] = useState<string | undefined>(search.restaurant);
   const [query, setQuery] = useState("");
-  const [photos, setPhotos] = useState<string[]>([]);
+  // Picked image files with local preview links; uploaded to Firebase Storage when posting.
+  const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const [posting, setPosting] = useState(false);
   const [rating, setRating] = useState(0);
   const [aspects, setAspects] = useState<AspectRatings>({ food: 0, service: 0, atmosphere: 0, value: 0 });
   const [review, setReview] = useState(search.review ?? "");
@@ -69,21 +73,38 @@ function CheckInPage() {
     if (search.restaurant) setRestaurantId(search.restaurant);
   }, [search.restaurant]);
 
-  const restaurant = restaurantId ? getRestaurant(restaurantId) : undefined;
+  // Signed in, check-ins are saved to Firestore, so the restaurant must come from the
+  // Firestore restaurants collection (its id becomes the check-in's restaurantId).
+  const restaurants = authUid ? firestoreRestaurants : state.restaurants;
+  const restaurant = restaurantId ? restaurants.find((r) => r.id === restaurantId) : undefined;
   const q = query.trim().toLowerCase();
-  const options = state.restaurants.filter(
-    (r) => !q || `${r.name} ${r.cuisine} ${r.neighborhood}`.toLowerCase().includes(q),
-  );
+  const options = restaurants
+    .filter((r) => !q || `${r.name} ${r.cuisine} ${r.neighborhood}`.toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  // Release preview links when the page closes.
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   const addFiles = (files: FileList | null) => {
     if (!files) return;
+    const images = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    const fitting = images.filter((f) => f.size <= MAX_CHECK_IN_PHOTO_BYTES);
+    if (images.length < files.length) toast.message("Only image files can be added.");
+    if (fitting.length < images.length) toast.message("Photos must be 10 MB or smaller.");
     const room = MAX_PHOTOS - photos.length;
-    const picked = Array.from(files)
-      .filter((f) => f.type.startsWith("image/"))
-      .slice(0, room);
-    if (files.length > room) toast.message(`You can add up to ${MAX_PHOTOS} photos.`);
-    setPhotos((p) => [...p, ...picked.map((f) => URL.createObjectURL(f))]);
+    if (fitting.length > room) toast.message(`You can add up to ${MAX_PHOTOS} photos.`);
+    const picked = fitting.slice(0, Math.max(0, room));
+    setPhotos((p) => [...p, ...picked.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
   };
+
+  const removePhoto = (index: number) =>
+    setPhotos((list) => {
+      const gone = list[index];
+      if (gone) URL.revokeObjectURL(gone.url);
+      return list.filter((_, j) => j !== index);
+    });
 
   const addDish = () => {
     const d = dishDraft.trim();
@@ -93,31 +114,39 @@ function CheckInPage() {
 
   const missing = [!restaurant && "a restaurant", rating === 0 && "a rating"].filter(Boolean) as string[];
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTriedSubmit(true);
-    if (missing.length || !restaurant) return;
-    const filled = Object.fromEntries(
-      ASPECTS.map(({ key }) => [key, aspects[key] || Math.round(rating)]),
-    ) as AspectRatings;
-    addCheckIn({
-      restaurantId: restaurant.id,
-      photos: photos.length ? photos : [restaurant.image],
-      rating,
-      aspects: filled,
-      review: review.trim(),
-      dishes,
-      visitDate: visitDate ? new Date(visitDate + "T12:00:00Z").toISOString() : new Date().toISOString(),
-    });
+    if (missing.length || !restaurant || posting) return;
+    setPosting(true);
+    try {
+      await postCheckIn({
+        restaurantId: restaurant.id,
+        rating,
+        aspects,
+        review,
+        dishes,
+        visitDate,
+        files: photos.map((p) => p.file),
+        previews: photos.map((p) => p.url),
+      });
+    } catch (error) {
+      console.error("Couldn't post check-in", error);
+      toast.error("Couldn't post your check-in. Try again.");
+      setPosting(false);
+      return;
+    }
+    // Signed out, the feed shows the local previews, so keep those links alive.
+    if (!authUid) photosRef.current = [];
     toast.success(`Checked in at ${restaurant.name}`, { description: "Your friends can see it now." });
-    navigate({ to: "/" });
+    void navigate({ to: "/feed" });
   };
 
   return (
     <div>
       <PageHeader eyebrow="New check-in" title={<>Where did you <em className="text-primary">eat</em>?</>} />
 
-      <form onSubmit={submit} className="space-y-8 px-4 sm:px-6 lg:px-0">
+      <form onSubmit={(e) => void submit(e)} className="space-y-8 px-4 sm:px-6 lg:px-0">
         {/* Restaurant */}
         <Section title="Restaurant" error={triedSubmit && !restaurant ? "Pick where you ate" : undefined}>
           {restaurant ? (
@@ -178,7 +207,9 @@ function CheckInPage() {
                   </li>
                 ))}
                 {options.length === 0 && (
-                  <li className="px-4 py-6 text-center text-sm text-muted-foreground">No matches</li>
+                  <li className="px-4 py-6 text-center text-sm text-muted-foreground">
+                    {restaurants.length === 0 ? "Loading restaurants…" : "No matches"}
+                  </li>
                 )}
               </ul>
             </div>
@@ -198,10 +229,31 @@ function CheckInPage() {
               e.target.value = "";
             }}
           />
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {/* The whole area accepts dropped photos, not just the add button. */}
+          <div
+            className={cn(
+              "grid grid-cols-3 gap-2 rounded-2xl transition-shadow sm:grid-cols-4",
+              dragging && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+            )}
+            onDragEnter={(e) => {
+              if (e.dataTransfer.types.includes("Files")) setDragging(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = photos.length < MAX_PHOTOS ? "copy" : "none";
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              addFiles(e.dataTransfer.files);
+            }}
+          >
             {photos.map((p, i) => (
-              <div key={p} className="group relative aspect-square overflow-hidden rounded-2xl bg-muted">
-                <img src={p} alt={`Upload ${i + 1}`} className="h-full w-full object-cover" />
+              <div key={p.url} className="group relative aspect-square overflow-hidden rounded-2xl bg-muted">
+                <img src={p.url} alt={`Upload ${i + 1}`} className="h-full w-full object-cover" />
                 {i === 0 && (
                   <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/75 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-ink-foreground">
                     Cover
@@ -209,7 +261,7 @@ function CheckInPage() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setPhotos((x) => x.filter((_, j) => j !== i))}
+                  onClick={() => removePhoto(i)}
                   aria-label={`Remove photo ${i + 1}`}
                   className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-ink/75 text-ink-foreground"
                 >
@@ -221,19 +273,19 @@ function CheckInPage() {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  addFiles(e.dataTransfer.files);
-                }}
                 className={cn(
-                  "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-primary/40 bg-accent/60 text-accent-foreground transition-colors hover:bg-accent",
+                  "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-primary/40 bg-accent/60 px-2 text-center text-accent-foreground transition-colors hover:bg-accent",
+                  dragging && "border-primary bg-accent",
                   photos.length === 0 && "col-span-3 aspect-[3/1] sm:col-span-4 sm:aspect-[4/1]",
                 )}
               >
                 <ImagePlus className="h-6 w-6" />
                 <span className="text-xs font-semibold">
-                  {photos.length === 0 ? "Add photos from your visit" : "Add more"}
+                  {dragging
+                    ? "Drop photos to add them"
+                    : photos.length === 0
+                      ? "Drag photos here or click to choose"
+                      : "Drop or add more"}
                 </span>
               </button>
             )}
@@ -323,8 +375,8 @@ function CheckInPage() {
         </Section>
 
         <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 bg-gradient-to-t from-background via-background to-transparent px-4 pb-2 pt-6 lg:bottom-0 lg:mx-0 lg:px-0">
-          <Button type="submit" size="lg" className="w-full">
-            <Check className="h-5 w-5" /> Post check-in
+          <Button type="submit" size="lg" className="w-full" disabled={posting}>
+            <Check className="h-5 w-5" /> {posting ? (photos.length && authUid ? "Uploading photos…" : "Posting…") : "Post check-in"}
           </Button>
           {triedSubmit && missing.length > 0 && (
             <p className="mt-2 text-center text-sm text-destructive">Add {missing.join(" and ")} to post.</p>

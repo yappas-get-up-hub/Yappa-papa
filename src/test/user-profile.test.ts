@@ -63,6 +63,19 @@ describe("Firestore user profile mapping", () => {
   });
 });
 
+describe("setProfilePhoto", () => {
+  it("changes only the current user's photo, and an empty value removes it", () => {
+    const withPhoto = reducer(initialState, {
+      type: "setProfilePhoto",
+      photoURL: "data:image/jpeg;base64,AAA",
+    });
+    const me = withPhoto.users.find((user) => user.id === "me");
+    expect(me).toMatchObject({ photoURL: "data:image/jpeg;base64,AAA", city: "Brooklyn, NY" });
+    const removed = reducer(withPhoto, { type: "setProfilePhoto", photoURL: "" });
+    expect(removed.users.find((user) => user.id === "me")?.photoURL).toBeUndefined();
+  });
+});
+
 describe("hydrateProfile", () => {
   it("overlays loaded fields on the current user and derives the month-day birthday", () => {
     const next = reducer(initialState, {

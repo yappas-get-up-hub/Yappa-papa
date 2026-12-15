@@ -9,6 +9,7 @@ import type { User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { CityInput } from "@/components/city-input";
 import { ProfilePhotoPicker } from "@/components/profile-photo-picker";
 import { UserAvatar } from "@/components/user-avatar";
 
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function MyProfile() {
-  const { me, state, getRestaurant, updateProfile, profileSync } = useStore();
+  const { me, state, getRestaurant, updateProfile, updateProfilePhoto, profileSync } = useStore();
   const cuisineCounts = new Map<string, number>();
   state.checkIns.filter((checkIn) => checkIn.userId === me.id).forEach((checkIn) => {
     const restaurant = getRestaurant(checkIn.restaurantId);
@@ -47,7 +48,7 @@ function MyProfile() {
       <p role="alert" className="py-6 text-sm text-destructive">Couldn't load your profile. Refresh the page to try again.</p>
     ) : (
       // Remount once loading finishes so the form starts from the loaded document.
-      <ProfileForm key={profileSync} me={me} updateProfile={updateProfile} />
+      <ProfileForm key={profileSync} me={me} updateProfile={updateProfile} updateProfilePhoto={updateProfilePhoto} />
     )}
     {topCuisines.length > 0 && (
       <section aria-label="Taste profile" className="border-t border-border py-6">
@@ -68,13 +69,22 @@ function MyProfile() {
   </section>;
 }
 
-function ProfileForm({ me, updateProfile }: { me: User; updateProfile: (details: ProfileDetails) => Promise<void> }) {
+function ProfileForm({ me, updateProfile, updateProfilePhoto }: {
+  me: User;
+  updateProfile: (details: ProfileDetails) => Promise<void>;
+  updateProfilePhoto: (photoURL: string) => Promise<void>;
+}) {
   const [details, setDetails] = useState({
     name: me.name, handle: me.handle, bio: me.bio, city: me.city, birthDate: me.birthDate ?? "", photoURL: me.photoURL ?? "",
   });
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");
   const change = (key: keyof typeof details, value: string) => { setDetails((current) => ({ ...current, [key]: value })); setStatus("idle"); };
+  // The photo saves on its own; keep the form in step so a later "Save details" doesn't undo it.
+  const savePhoto = async (photoURL: string) => {
+    await updateProfilePhoto(photoURL);
+    setDetails((current) => ({ ...current, photoURL }));
+  };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setStatus("saving");
@@ -90,14 +100,14 @@ function ProfileForm({ me, updateProfile }: { me: User; updateProfile: (details:
   return (
     <form className="space-y-6 py-6" onSubmit={submit}>
       <div className="flex items-center gap-4">
-        <ProfilePhotoPicker user={{ ...me, name: details.name || me.name }} value={details.photoURL} onChange={(photoURL) => change("photoURL", photoURL)} />
-        <div className="text-sm"><p className="font-semibold">Profile image</p><p className="text-muted-foreground">Click your photo to change it, then save your details.</p></div>
+        <ProfilePhotoPicker user={{ ...me, name: details.name || me.name }} value={details.photoURL} onSave={savePhoto} />
+        <div className="text-sm"><p className="font-semibold">Profile image</p><p className="text-muted-foreground">Click your photo to change or reposition it.</p></div>
       </div>
       <div className="grid gap-6 sm:grid-cols-2">
         <label className="space-y-2 text-sm font-semibold">Full name<Input value={details.name} onChange={(event) => change("name", event.target.value)} required maxLength={80} autoComplete="name" className="mt-2" /></label>
         <label className="space-y-2 text-sm font-semibold">Username<Input value={details.handle} onChange={(event) => change("handle", event.target.value)} required maxLength={40} autoComplete="username" className="mt-2" /></label>
         <label className="space-y-2 text-sm font-semibold">Birthday<Input type="date" value={details.birthDate} onChange={(event) => change("birthDate", event.target.value)} autoComplete="bday" className="mt-2" /></label>
-        <label className="space-y-2 text-sm font-semibold">Location<Input value={details.city} onChange={(event) => change("city", event.target.value)} placeholder="City, state or country" maxLength={100} autoComplete="address-level2" className="mt-2" /></label>
+        <label className="space-y-2 text-sm font-semibold">Location<CityInput value={details.city} onChange={(city) => change("city", city)} placeholder="Start typing a city" maxLength={100} autoComplete="off" className="mt-2" /></label>
       </div>
       <label className="block text-sm font-semibold">About you<Textarea value={details.bio} onChange={(event) => change("bio", event.target.value)} maxLength={500} rows={4} className="mt-2" /></label>
       <div className="flex items-center gap-4">
