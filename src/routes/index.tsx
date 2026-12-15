@@ -74,62 +74,67 @@ function HomePage() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border/50 bg-background/90 px-2 py-1.5 backdrop-blur-md sm:px-3">
         <Logo />
-        <Button
-          asChild
-          className="hidden rounded-full bg-purple-600 px-3 text-white hover:bg-purple-700 sm:inline-flex"
-        >
-          <Link to={user ? "/feed" : "/login"}>{user ? "Open feed" : "Sign in"}</Link>
-        </Button>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Open menu">
-              <Menu className="size-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent
-            side="right"
-            className="w-full max-w-none gap-0 overflow-y-auto border-0 px-6 pb-12 pt-28 shadow-none sm:max-w-none motion-reduce:animate-none motion-reduce:transition-none [&>button]:right-6 [&>button]:top-8 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:bg-transparent [&>button]:text-foreground [&>button]:opacity-100 [&>button>svg]:size-8 [&>button>svg]:stroke-[1.5]"
+        <div className="flex items-center gap-1">
+          <Button
+            asChild
+            className="rounded-full bg-purple-600 px-3 text-white hover:bg-purple-700"
           >
-            <SheetTitle className="sr-only">Yappas menu</SheetTitle>
-            <SheetDescription className="sr-only">
-              Sign in or jump to sections of the site.
-            </SheetDescription>
-            <nav aria-label="Mobile navigation" className="flex flex-col items-center gap-9 text-center text-[28px] font-normal leading-normal">
-              <SheetClose asChild>
-                <Link
-                  to={user ? "/feed" : "/login"}
-                  className="py-1 text-primary transition-colors hover:text-primary/80"
-                >
-                  {user ? "Open feed" : "Sign in"}
-                </Link>
-              </SheetClose>
-              <SheetClose asChild>
-                <a
-                  href="#how-it-works"
-                  className="py-1 text-foreground transition-colors hover:text-primary"
-                >
-                  How it works
-                </a>
-              </SheetClose>
-              <SheetClose asChild>
-                <Link
-                  to="/privacy"
-                  className="py-1 text-foreground transition-colors hover:text-primary"
-                >
-                  Privacy
-                </Link>
-              </SheetClose>
-              <SheetClose asChild>
-                <Link
-                  to="/terms"
-                  className="py-1 text-foreground transition-colors hover:text-primary"
-                >
-                  Terms
-                </Link>
-              </SheetClose>
-            </nav>
-          </SheetContent>
-        </Sheet>
+            <Link to={user ? "/feed" : "/login"}>{user ? "Open feed" : "Sign in"}</Link>
+          </Button>
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Open menu">
+                <Menu className="size-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="right"
+              className="w-full max-w-none gap-0 overflow-y-auto border-0 px-6 pb-12 pt-28 shadow-none sm:max-w-none motion-reduce:animate-none motion-reduce:transition-none [&>button]:right-6 [&>button]:top-8 [&>button]:flex [&>button]:size-10 [&>button]:items-center [&>button]:justify-center [&>button]:bg-transparent [&>button]:text-foreground [&>button]:opacity-100 [&>button>svg]:size-8 [&>button>svg]:stroke-[1.5]"
+            >
+              <SheetTitle className="sr-only">Yappas menu</SheetTitle>
+              <SheetDescription className="sr-only">
+                Sign in or jump to sections of the site.
+              </SheetDescription>
+              <nav
+                aria-label="Mobile navigation"
+                className="flex flex-col items-center gap-9 text-center text-[28px] font-normal leading-normal"
+              >
+                <SheetClose asChild>
+                  <Link
+                    to={user ? "/feed" : "/login"}
+                    className="inline-flex min-w-[12rem] items-center justify-center rounded-full bg-purple-600 px-8 py-3 text-lg font-semibold text-white transition-colors hover:bg-purple-700"
+                  >
+                    {user ? "Open feed" : "Sign in"}
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
+                  <a
+                    href="#how-it-works"
+                    className="py-1 text-foreground transition-colors hover:text-primary"
+                  >
+                    How it works
+                  </a>
+                </SheetClose>
+                <SheetClose asChild>
+                  <Link
+                    to="/privacy"
+                    className="py-1 text-foreground transition-colors hover:text-primary"
+                  >
+                    Privacy
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
+                  <Link
+                    to="/terms"
+                    className="py-1 text-foreground transition-colors hover:text-primary"
+                  >
+                    Terms
+                  </Link>
+                </SheetClose>
+              </nav>
+            </SheetContent>
+          </Sheet>
+        </div>
       </header>
 
       <section className="relative isolate overflow-hidden">

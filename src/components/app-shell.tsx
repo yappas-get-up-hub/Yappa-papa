@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Bookmark, Compass, Home, LogOut, Pencil, Plus, User as UserIcon, Users } from "lucide-react";
+import { Bookmark, Compass, Home, LogIn, LogOut, Pencil, Plus, User as UserIcon, Users } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
@@ -70,10 +70,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function LogoutButton({ className }: { className?: string }) {
-  const { logOut } = useAuth();
+function AuthNavButton({ className }: { className?: string }) {
+  const { user, logOut } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+
+  if (!user) {
+    return (
+      <Button asChild variant="ghost" className={className}>
+        <Link to="/login">
+          <LogIn className="h-5 w-5" />
+          Sign in
+        </Link>
+      </Button>
+    );
+  }
 
   return (
     <Button
@@ -125,7 +136,7 @@ function DesktopSidebar() {
           Personal details
         </Link>
       </Button>
-      <LogoutButton className="mt-1 h-auto justify-start gap-3 rounded-full px-4 py-2.5 text-[0.95rem] text-muted-foreground" />
+      <AuthNavButton className="mt-1 h-auto justify-start gap-3 rounded-full px-4 py-2.5 text-[0.95rem] text-muted-foreground" />
     </aside>
   );
 }
@@ -136,7 +147,7 @@ function MobileHeader() {
       <Link to="/feed" aria-label="Yappas home">
         <Logo />
       </Link>
-      <LogoutButton className="h-9 gap-2 rounded-full px-3 text-sm text-muted-foreground" />
+      <AuthNavButton className="h-9 gap-2 rounded-full px-3 text-sm text-muted-foreground" />
     </header>
   );
 }
