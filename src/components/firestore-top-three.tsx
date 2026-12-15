@@ -199,7 +199,7 @@ export function FirestoreTopThree({
                       className="h-14 w-14 shrink-0 rounded-lg object-cover"
                     />
                   ) : (
-                    <span className="h-14 w-14 shrink-0 rounded-lg bg-muted" aria-hidden />
+                    <span className="h-14 w-14 shrink-0 rounded-lg venue-cover" aria-hidden />
                   )}
                   <div className="min-w-0">
                     <p className="font-display text-lg font-semibold leading-tight">{name}</p>

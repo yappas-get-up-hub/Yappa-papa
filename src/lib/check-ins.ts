@@ -1,18 +1,21 @@
 import {
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   query,
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   where,
 } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { deleteObject, getDownloadURL, listAll, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useState } from "react";
 
 import { CHECK_INS_COLLECTION } from "@/lib/check-in-count";
 import { db, storage } from "@/lib/firebase";
+import { resolveRestaurantImage } from "@/lib/restaurant-images";
 import type { NewCheckInInput } from "@/lib/store-reducer";
 import type { AspectKey, AspectRatings, CheckIn } from "@/lib/types";
 
@@ -27,7 +30,7 @@ export const MAX_CHECK_IN_PHOTO_BYTES = 10 * 1024 * 1024;
  *   The details         → food, service, atmosphere, value (1–5; left out when not rated)
  *   Your review         → review
  *   What you ordered    → dishes
- *   When                → visitDate (Timestamp, noon UTC on the chosen day)
+ *   visitDate           → Timestamp of when the check-in was posted
  *   the poster          → userId (Firebase Auth uid)
  *   plus createdAt (server time).
  */
@@ -45,12 +48,13 @@ export interface CheckInFields {
   value?: number;
 }
 
-/** `visitDate` is YYYY-MM-DD from the date input; stored at noon UTC so it reads as the same day everywhere. */
-export function visitDateTimestamp(visitDate: string): Timestamp {
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(visitDate)
-    ? visitDate
-    : new Date().toISOString().slice(0, 10);
-  return Timestamp.fromDate(new Date(`${day}T12:00:00Z`));
+/** Stores the check-in moment; falls back to now when the value can't be parsed. */
+export function visitDateTimestamp(visitDate?: string): Timestamp {
+  if (visitDate) {
+    const parsed = new Date(visitDate);
+    if (!Number.isNaN(parsed.getTime())) return Timestamp.fromDate(parsed);
+  }
+  return Timestamp.fromDate(new Date());
 }
 
 export function toFirestoreCheckIn(
@@ -58,7 +62,7 @@ export function toFirestoreCheckIn(
   input: Omit<NewCheckInInput, "photos" | "visitDate" | "aspects">,
   details: Partial<AspectRatings>,
   photos: string[],
-  visitDate: string,
+  visitDate?: string,
 ): CheckInFields {
   const rated = Object.fromEntries(
     (["food", "service", "atmosphere", "value"] as const)
@@ -105,7 +109,7 @@ export async function saveCheckIn(
   input: Omit<NewCheckInInput, "photos" | "visitDate" | "aspects">,
   details: Partial<AspectRatings>,
   files: File[],
-  visitDate: string,
+  visitDate?: string,
 ) {
   if (!db) throw new Error("Firebase isn't configured for this environment.");
   const checkInRef = doc(collection(db, CHECK_INS_COLLECTION));
@@ -117,6 +121,96 @@ export async function saveCheckIn(
   return { id: checkInRef.id, photos };
 }
 
+/** Deletes a check-in the signed-in user owns, then best-effort clears its Storage photos. */
+export async function deleteCheckIn(uid: string, checkInId: string) {
+  if (!db) throw new Error("Firebase isn't configured for this environment.");
+  await deleteDoc(doc(db, CHECK_INS_COLLECTION, checkInId));
+  if (!storage) return;
+  try {
+    const folder = await listAll(ref(storage, `checkIns/${uid}/${checkInId}`));
+    await Promise.all(folder.items.map((item) => deleteObject(item)));
+  } catch (error: unknown) {
+    console.error("Couldn't clear check-in photos", error);
+  }
+}
+
+export interface CheckInEditInput {
+  review: string;
+  /** Existing download URLs to keep, in order. */
+  keepPhotos: string[];
+  /** New image files to append after kept photos. */
+  addFiles: File[];
+  /** Existing download URLs removed from the post (best-effort Storage cleanup). */
+  removedPhotos: string[];
+}
+
+/**
+ * Updates only review + photos for a check-in the signed-in user owns.
+ * Uploads new files, writes the doc, then best-effort deletes removed Storage objects.
+ */
+export async function updateCheckIn(uid: string, checkInId: string, edit: CheckInEditInput) {
+  if (!db) throw new Error("Firebase isn't configured for this environment.");
+  const review = edit.review.trim().slice(0, 500);
+  const keep = edit.keepPhotos
+    .map((url) => url.trim())
+    .filter(Boolean)
+    .slice(0, MAX_CHECK_IN_PHOTOS);
+  const room = Math.max(0, MAX_CHECK_IN_PHOTOS - keep.length);
+  const files = edit.addFiles
+    .filter((file) => file.type.startsWith("image/") && file.size <= MAX_CHECK_IN_PHOTO_BYTES)
+    .slice(0, room);
+
+  let uploaded: string[] = [];
+  if (files.length > 0) {
+    if (!storage) throw new Error("Photo storage isn't configured for this environment.");
+    const bucket = storage;
+    const stamp = Date.now();
+    uploaded = await Promise.all(
+      files.map(async (file, index) => {
+        const path = `checkIns/${uid}/${checkInId}/edit-${stamp}-${index + 1}.${photoExtension(file)}`;
+        const result = await uploadBytes(ref(bucket, path), file, { contentType: file.type });
+        return getDownloadURL(result.ref);
+      }),
+    );
+  }
+
+  const photos = [...keep, ...uploaded].slice(0, MAX_CHECK_IN_PHOTOS);
+  if (photos.length === 0) throw new Error("Add at least one photo.");
+
+  await updateDoc(doc(db, CHECK_INS_COLLECTION, checkInId), { review, photos });
+
+  if (storage && edit.removedPhotos.length > 0) {
+    await Promise.all(
+      edit.removedPhotos.map(async (url) => {
+        const path = storagePathFromDownloadUrl(url);
+        if (!path) return;
+        try {
+          await deleteObject(ref(storage!, path));
+        } catch (error: unknown) {
+          console.error("Couldn't remove old check-in photo", error);
+        }
+      }),
+    );
+  }
+
+  return { review, photos };
+}
+
+/** `.../o/checkIns%2Fuid%2Fid%2F1.jpg?alt=media` → `checkIns/uid/id/1.jpg` */
+function storagePathFromDownloadUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    const marker = "/o/";
+    const at = parsed.pathname.indexOf(marker);
+    if (at < 0) return null;
+    const encoded = parsed.pathname.slice(at + marker.length);
+    if (!encoded) return null;
+    return decodeURIComponent(encoded);
+  } catch {
+    return null;
+  }
+}
+
 /** What the check-in page hands to the store's postCheckIn. */
 export interface CheckInDraft {
   restaurantId: string;
@@ -125,8 +219,6 @@ export interface CheckInDraft {
   aspects: AspectRatings;
   review: string;
   dishes: string[];
-  /** YYYY-MM-DD from the date input. */
-  visitDate: string;
   /** The picked image files, cover first. */
   files: File[];
   /** Local preview links for the same files, used only when not signed in. */
@@ -164,7 +256,7 @@ export function fromFirestoreCheckIn(
     restaurantId,
     createdAt,
     visitDate: toIso(data["visitDate"], createdAt),
-    photos: strings(data["photos"]),
+    photos: strings(data["photos"]).map(resolveRestaurantImage),
     rating,
     aspects: {
       food: detail("food"),
@@ -202,4 +294,37 @@ export function useUserCheckIns(uid: string | null, storeUserId: string): CheckI
     );
   }, [uid, storeUserId]);
   return uid && result?.uid === uid ? result.checkIns : null;
+}
+
+/**
+ * Live check-ins for one restaurant from Firestore (newest visit first).
+ * Keeps the Firebase uid on `userId` so the restaurant page can match the signed-in account.
+ */
+export function useRestaurantCheckIns(restaurantId: string | null): CheckIn[] | null {
+  const [result, setResult] = useState<{ restaurantId: string; checkIns: CheckIn[] } | null>(null);
+  useEffect(() => {
+    const firestore = db;
+    if (!restaurantId || !firestore) return;
+    return onSnapshot(
+      query(collection(firestore, CHECK_INS_COLLECTION), where("restaurantId", "==", restaurantId)),
+      (snapshot) =>
+        setResult({
+          restaurantId,
+          checkIns: snapshot.docs
+            .map((d) => {
+              const data = d.data() as Record<string, unknown>;
+              const owner = typeof data["userId"] === "string" ? data["userId"] : "";
+              if (!owner) return null;
+              return fromFirestoreCheckIn(d.id, data, owner);
+            })
+            .filter((c): c is CheckIn => c !== null)
+            .sort((a, b) => b.visitDate.localeCompare(a.visitDate)),
+        }),
+      (error) => {
+        console.error("Couldn't load restaurant check-ins", error);
+        setResult({ restaurantId, checkIns: [] });
+      },
+    );
+  }, [restaurantId]);
+  return restaurantId && result?.restaurantId === restaurantId ? result.checkIns : null;
 }

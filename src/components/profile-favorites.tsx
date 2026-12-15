@@ -60,7 +60,11 @@ function SampleProfileFavorites({ user }: { user: User }) {
             return <li key={id} className="flex flex-wrap items-center gap-3 py-3">
               <span className="w-5 shrink-0 font-display text-2xl text-muted-foreground">{index + 1}</span>
               <Link to="/restaurants/$restaurantId" params={{ restaurantId: id }} className="flex min-w-0 flex-1 items-center gap-3">
-                <img src={restaurant.image} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                {restaurant.image ? (
+                  <img src={restaurant.image} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                ) : (
+                  <span className="h-14 w-14 shrink-0 rounded-lg venue-cover" aria-hidden />
+                )}
                 <div className="min-w-0"><p className="font-display text-lg font-semibold leading-tight">{restaurant.name}</p><p className="text-xs text-muted-foreground">{restaurant.cuisine} · {restaurant.neighborhood}</p></div>
               </Link>
               <div className="ml-auto flex shrink-0 gap-1">

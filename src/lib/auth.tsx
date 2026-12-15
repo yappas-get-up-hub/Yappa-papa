@@ -1,7 +1,9 @@
 import {
   GoogleAuthProvider,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from "firebase/auth";
@@ -31,6 +33,16 @@ const AuthContext = createContext<AuthValue | null>(null);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
+function authErrorMessage(err: unknown): string {
+  const code = typeof err === "object" && err && "code" in err ? String(err.code) : "";
+  if (code === "auth/popup-closed-by-user") return "Sign-in canceled.";
+  if (code === "auth/unauthorized-domain") {
+    return "This domain isn’t authorized in Firebase yet.";
+  }
+  if (err instanceof Error) return err.message;
+  return "Sign-in failed. Try again.";
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(isFirebaseConfigured);
@@ -41,6 +53,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
+    let cancelled = false;
+    void getRedirectResult(auth)
+      .catch((err) => {
+        if (!cancelled) setError(authErrorMessage(err));
+      })
+      .finally(() => {
+        if (cancelled || !auth) return;
+      });
     return onAuthStateChanged(auth, (next) => {
       setUser(next);
       setLoading(false);
@@ -57,15 +77,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       const code = typeof err === "object" && err && "code" in err ? String(err.code) : "";
-      if (code === "auth/popup-closed-by-user") {
-        setError("Sign-in canceled.");
-      } else if (code === "auth/unauthorized-domain") {
-        setError("This domain isn’t authorized in Firebase yet.");
-      } else if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Sign-in failed. Try again.");
+      if (code === "auth/popup-blocked") {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setError(authErrorMessage(redirectErr));
+          throw redirectErr;
+        }
       }
+      setError(authErrorMessage(err));
       throw err;
     }
   }, []);

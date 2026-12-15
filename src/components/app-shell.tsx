@@ -1,20 +1,23 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Bookmark, Compass, Home, LogOut, Pencil, Plus, User as UserIcon, Users } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
 import { ProfileFavorites } from "@/components/profile-favorites";
+import { RestaurantYappaRating } from "@/components/restaurant-yappa-rating";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { upcomingBirthdays } from "@/lib/birthdays";
+import { useRestaurantCheckIns } from "@/lib/check-ins";
 import { restaurantStats, timeAgo } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { REFERENCE_NOW } from "@/lib/mock-data";
 import { useStore } from "@/lib/store";
+import type { CheckIn } from "@/lib/types";
 import { publicProfileUser } from "@/lib/use-public-profile";
 import { userSlug } from "@/lib/user-slug";
 
-const NAV = [
+const DESKTOP_NAV = [
   { to: "/feed", label: "Feed", icon: Home, exact: true },
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
   { to: "/circle", label: "My Dining Circle", icon: Users, exact: false },
@@ -22,18 +25,47 @@ const NAV = [
   { to: "/users/$userSlug", label: "You", icon: UserIcon, exact: true },
 ] as const;
 
+/** Mobile bottom bar — Dining Circle lives on the You page instead. */
+const MOBILE_NAV = [
+  { to: "/feed", label: "Feed", icon: Home, exact: true },
+  { to: "/discover", label: "Discover", icon: Compass, exact: false },
+  { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
+  { to: "/users/$userSlug", label: "You", icon: UserIcon, exact: true },
+] as const;
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useLocation({ select: (location) => location.pathname });
   const isMap = pathname === "/discover";
+  const isCheckIn = pathname === "/check-in";
   return (
-    <div className="min-h-screen">
-      <MobileHeader />
-      <div className={isMap ? "flex w-full" : "flex w-full gap-8 px-0 lg:px-6"}>
+    <div className={isCheckIn ? "min-h-screen lg:h-dvh lg:overflow-hidden" : "min-h-screen"}>
+      {!isCheckIn && <MobileHeader />}
+      <div
+        className={
+          isMap
+            ? "flex w-full"
+            : isCheckIn
+              ? "flex h-full w-full gap-8 px-0 lg:px-6"
+              : "flex w-full gap-8 px-0 lg:px-6"
+        }
+      >
         <DesktopSidebar />
-        <main className={isMap ? "min-w-0 flex-1" : "pb-safe-nav min-w-0 flex-1 lg:pt-8"}>{children}</main>
-        {!isMap && pathname !== "/friends" && pathname !== "/circle" && pathname !== "/profile" && <RightRail />}
+        <main
+          className={
+            isMap
+              ? "min-w-0 flex-1"
+              : isCheckIn
+                ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:h-full lg:overflow-hidden"
+                : "pb-safe-nav min-w-0 flex-1 lg:pt-8"
+          }
+        >
+          {children}
+        </main>
+        {!isMap && !isCheckIn && pathname !== "/friends" && pathname !== "/circle" && pathname !== "/profile" && (
+          <RightRail />
+        )}
       </div>
-      <MobileNav />
+      {!isCheckIn && <MobileNav />}
     </div>
   );
 }
@@ -73,7 +105,7 @@ function DesktopSidebar() {
         <Logo />
       </Link>
       <nav aria-label="Main" className="mt-3 flex flex-1 flex-col gap-1">
-        {NAV.map(({ to, label, icon: Icon, exact }) => (
+        {DESKTOP_NAV.map(({ to, label, icon: Icon, exact }) => (
           <Link
             key={to}
             to={to}
@@ -125,6 +157,21 @@ function RightRail() {
     );
   }
 
+  const restaurantMatch = pathname.match(/^\/restaurants\/([^/]+)/);
+  const restaurantId = restaurantMatch ? decodeURIComponent(restaurantMatch[1]) : null;
+  const firestoreVisits = useRestaurantCheckIns(authUid && restaurantId ? restaurantId : null);
+  const restaurantVisits = useMemo(() => {
+    if (!restaurantId) return [] as CheckIn[];
+    const byId = new Map<string, CheckIn>();
+    for (const checkIn of firestoreVisits ?? []) byId.set(checkIn.id, checkIn);
+    for (const checkIn of state.checkIns) {
+      if (checkIn.restaurantId !== restaurantId || byId.has(checkIn.id)) continue;
+      byId.set(checkIn.id, checkIn);
+    }
+    return [...byId.values()];
+  }, [firestoreVisits, state.checkIns, restaurantId]);
+  const yappaStats = restaurantId ? restaurantStats(restaurantVisits, restaurantId) : null;
+
   const latestByFriend = me.following
     .flatMap((id) => {
       const checkIn = state.checkIns.find((c) => c.userId === id);
@@ -161,80 +208,91 @@ function RightRail() {
           </ul>
           {birthdays.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No upcoming birthdays.</p>}
         </section>
-      ) : <section className="rounded-3xl bg-paper p-5 shadow-soft">
-        <h2 className="text-xl font-semibold">Friends lately</h2>
-        <ul className="mt-4 space-y-4">
-          {latestByFriend.map((c) => {
-            const u = getUser(c.userId);
-            const r = getRestaurant(c.restaurantId);
-            if (!u || !r) return null;
-            return (
-              <li key={c.id} className="flex items-center gap-3">
-                <Link to="/users/$userSlug" params={{ userSlug: userSlug(u) }}>
-                  <UserAvatar user={u} size="sm" />
-                </Link>
-                <div className="min-w-0 flex-1 text-sm leading-snug">
-                  <p className="truncate">
-                    <span className="font-semibold">{u.name.split(" ")[0]}</span>{" "}
-                    <span className="text-muted-foreground">at</span>{" "}
-                    <Link
-                      to="/restaurants/$restaurantId"
-                      params={{ restaurantId: r.id }}
-                      className="font-semibold hover:text-primary"
-                    >
-                      {r.name}
-                    </Link>
-                  </p>
-                  <p className="text-xs text-muted-foreground">{timeAgo(c.createdAt)}</p>
-                </div>
-                <img
-                  src={c.photos[0] ?? r.image}
-                  alt=""
-                  loading="lazy"
-                  width={1024}
-                  height={1024}
-                  className="h-10 w-10 rounded-lg object-cover"
-                />
-              </li>
-            );
-          })}
-        </ul>
-      </section>}
+      ) : restaurantId && yappaStats ? (
+        <RestaurantYappaRating
+          compact
+          avg={Number.isFinite(yappaStats.avg) ? yappaStats.avg : 0}
+          visits={yappaStats.visits.length}
+          aspects={yappaStats.aspects}
+        />
+      ) : (
+        <section className="rounded-3xl bg-paper p-5 shadow-soft">
+          <h2 className="text-xl font-semibold">Friends lately</h2>
+          <ul className="mt-4 space-y-4">
+            {latestByFriend.map((c) => {
+              const u = getUser(c.userId);
+              const r = getRestaurant(c.restaurantId);
+              if (!u || !r) return null;
+              return (
+                <li key={c.id} className="flex items-center gap-3">
+                  <Link to="/users/$userSlug" params={{ userSlug: userSlug(u) }}>
+                    <UserAvatar user={u} size="sm" />
+                  </Link>
+                  <div className="min-w-0 flex-1 text-sm leading-snug">
+                    <p className="truncate">
+                      <span className="font-semibold">{u.name.split(" ")[0]}</span>{" "}
+                      <span className="text-muted-foreground">at</span>{" "}
+                      <Link
+                        to="/restaurants/$restaurantId"
+                        params={{ restaurantId: r.id }}
+                        className="font-semibold hover:text-primary"
+                      >
+                        {r.name}
+                      </Link>
+                    </p>
+                    <p className="text-xs text-muted-foreground">{timeAgo(c.createdAt)}</p>
+                  </div>
+                  <img
+                    src={c.photos[0] ?? r.image}
+                    alt=""
+                    loading="lazy"
+                    width={1024}
+                    height={1024}
+                    className="h-10 w-10 rounded-lg object-cover"
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
-      <section className="rounded-3xl bg-paper p-5 shadow-soft">
-        <h2 className="text-xl font-semibold">Trending with friends</h2>
-        <ol className="mt-4 space-y-3">
-          {trending.map(({ r, stats }, i) => (
-            <li key={r.id}>
-              <Link
-                to="/restaurants/$restaurantId"
-                params={{ restaurantId: r.id }}
-                className="group flex items-center gap-3"
-              >
-                <span className="w-5 font-display text-2xl font-semibold italic text-primary">
-                  {i + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold group-hover:text-primary">{r.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {stats.visits.length} check-in{stats.visits.length === 1 ? "" : "s"} · ★ {stats.avg.toFixed(1)} · {r.neighborhood}
-                  </p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {!restaurantId && (
+        <section className="rounded-3xl bg-paper p-5 shadow-soft">
+          <h2 className="text-xl font-semibold">Trending with friends</h2>
+          <ol className="mt-4 space-y-3">
+            {trending.map(({ r, stats }, i) => (
+              <li key={r.id}>
+                <Link
+                  to="/restaurants/$restaurantId"
+                  params={{ restaurantId: r.id }}
+                  className="group flex items-center gap-3"
+                >
+                  <span className="w-5 font-display text-2xl font-semibold italic text-primary">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold group-hover:text-primary">{r.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {stats.visits.length} check-in{stats.visits.length === 1 ? "" : "s"} · ★ {stats.avg.toFixed(1)} · {r.neighborhood}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </aside>
   );
 }
 
 function MobileNav() {
   const { me } = useStore();
-  const items = NAV;
-  const left = items.slice(0, 3);
-  const right = items.slice(3);
-  const item = ({ to, label, icon: Icon, exact }: (typeof NAV)[number]) => (
+  const items = MOBILE_NAV;
+  const left = items.slice(0, 2);
+  const right = items.slice(2);
+  const item = ({ to, label, icon: Icon, exact }: (typeof MOBILE_NAV)[number]) => (
     <Link
       key={to}
       to={to}

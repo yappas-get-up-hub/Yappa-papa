@@ -79,8 +79,8 @@ service cloud.firestore {
     }
 
     // Check-ins: signed-in people can read them (feeds and check-in counts). Only the poster
-    // can create one, always under their own userId, or delete it; nobody can post or remove
-    // check-ins on someone else's behalf. There is no edit path.
+    // can create one, always under their own userId, edit review/photos, or delete it;
+    // nobody can post or remove check-ins on someone else's behalf.
     match /checkIns/{checkInId} {
       allow read: if signedIn();
       allow create: if signedIn()
@@ -100,12 +100,90 @@ service cloud.firestore {
         && validDetail(request.resource.data, 'value')
         && request.resource.data.keys().hasOnly(['userId', 'restaurantId', 'photos', 'rating',
           'food', 'service', 'atmosphere', 'value', 'review', 'dishes', 'visitDate', 'createdAt']);
+      // Owner may change only the review text and photos (not rating, place, or dishes).
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'photos'])
+        && request.resource.data.review is string
+        && request.resource.data.review.size() <= 500
+        && request.resource.data.photos is list
+        && request.resource.data.photos.size() >= 1
+        && request.resource.data.photos.size() <= 10;
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
     }
 
-    // Signed-in people can read restaurants (the Top Three picker lists them).
+    // Restaurants: signed-in people can read them. Anyone signed in may create a place
+    // for check-in (Mapbox Search Box upsert or a manual entry). No client updates —
+    // Mapbox places use a stable mb_{mapboxId} doc id so repeats reuse the same doc.
+    function validRestaurantCreate() {
+      let d = request.resource.data;
+      return d.createdBy == request.auth.uid
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.city is string && d.city.size() > 0 && d.city.size() <= 100
+        && d.state is string && d.state.size() <= 40
+        && d.priceLevel is int && d.priceLevel >= 1 && d.priceLevel <= 4
+        && d.coverPhoto is string && d.coverPhoto.size() <= 2048
+        && d.description is string && d.description.size() <= 500
+        && d.address is string && d.address.size() <= 300
+        && d.placeFormatted is string && d.placeFormatted.size() <= 300
+        && d.location is latlng
+        && d.cuisine is list && d.cuisine.size() <= 10
+        && d.createdAt == request.time
+        && d.source in ['mapbox', 'manual']
+        && (
+          (d.source == 'mapbox'
+            && d.mapboxId is string && d.mapboxId.size() > 0 && d.mapboxId.size() <= 256
+            && d.keys().hasOnly(['name', 'cuisine', 'city', 'state', 'priceLevel', 'coverPhoto',
+              'description', 'address', 'placeFormatted', 'location', 'mapboxId', 'source',
+              'createdBy', 'createdAt']))
+          ||
+          (d.source == 'manual'
+            && d.keys().hasOnly(['name', 'cuisine', 'city', 'state', 'priceLevel', 'coverPhoto',
+              'description', 'address', 'placeFormatted', 'location', 'source',
+              'createdBy', 'createdAt']))
+        );
+    }
+
     match /restaurants/{restaurantId} {
       allow read: if signedIn();
+      allow create: if signedIn() && validRestaurantCreate();
+      // Anyone signed in may fill empty Mapbox cover / description from venue metadata,
+      // upgrade a static-map placeholder to a real photo, or clear a static placeholder
+      // when Mapbox has no photo (no other edits).
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['coverPhoto', 'description'])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coverPhoto'])
+          || (
+            request.resource.data.coverPhoto is string
+            && request.resource.data.coverPhoto.size() <= 2048
+            && (
+              (
+                resource.data.get('coverPhoto', '') == ''
+                && request.resource.data.coverPhoto.size() > 0
+                && request.resource.data.coverPhoto.matches('https://.*')
+              )
+              || (
+                resource.data.coverPhoto.matches('https://api\\.mapbox\\.com/styles/.*/static/.*')
+                && (
+                  request.resource.data.coverPhoto.size() == 0
+                  || request.resource.data.coverPhoto.matches('https://.*')
+                )
+              )
+            )
+          )
+        )
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['description'])
+          || (
+            resource.data.get('description', '') == ''
+            && request.resource.data.description is string
+            && request.resource.data.description.size() > 0
+            && request.resource.data.description.size() <= 500
+          )
+        );
     }
 
     // Top Three: one document per pick, keyed {userId}_{rank}.

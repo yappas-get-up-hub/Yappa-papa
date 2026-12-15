@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Grid3x3, MapPin, MessageSquareQuote, Pencil } from "lucide-react";
+import { BookOpen, Grid3x3, MapPin, MessageSquareQuote, Pencil, Users } from "lucide-react";
 import { useState } from "react";
 
 import { CheckInCard } from "@/components/checkin-card";
 import { FollowersStat } from "@/components/followers-dialog";
 import { ProfileFavorites } from "@/components/profile-favorites";
+import { CheckInActions } from "@/components/check-in-actions";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
@@ -100,7 +101,20 @@ export function ProfileView({ user }: { user: User }) {
                 <MapPin className="h-3 w-3" /> {user.city}
               </p>
             )}
-            {isMe && <Button asChild variant="link" size="sm" className="mt-2 px-0 lg:hidden"><Link to="/profile"><Pencil /> Personal details</Link></Button>}
+            {isMe && (
+              <div className="mt-2 flex flex-col items-start gap-1 lg:hidden">
+                <Button asChild variant="link" size="sm" className="px-0">
+                  <Link to="/profile">
+                    <Pencil /> Personal details
+                  </Link>
+                </Button>
+                <Button asChild variant="link" size="sm" className="px-0">
+                  <Link to="/circle">
+                    <Users /> My Dining Circle
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
         {user.bio && <p className="mt-4 font-display text-lg italic leading-snug text-foreground/85">{user.bio}</p>}
@@ -177,7 +191,7 @@ export function ProfileView({ user }: { user: User }) {
         ) : profileCheckIns.length === 0 && (
           <p className="px-4 py-16 text-center text-muted-foreground">No check-ins yet.</p>
         )}
-        {tab === "diary" && <Diary checkIns={profileCheckIns} />}
+        {tab === "diary" && <Diary checkIns={profileCheckIns} canRemove={isMe} />}
         {tab === "photos" && <PhotoGrid checkIns={profileCheckIns} />}
         {tab === "reviews" && (
           <div className="space-y-6 px-3 sm:px-6 lg:px-0">
@@ -208,7 +222,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function Diary({ checkIns }: { checkIns: CheckIn[] }) {
+function Diary({ checkIns, canRemove }: { checkIns: CheckIn[]; canRemove: boolean }) {
   const { getRestaurant } = useStore();
   const groups = new Map<string, CheckIn[]>();
   [...checkIns]
@@ -228,11 +242,11 @@ function Diary({ checkIns }: { checkIns: CheckIn[] }) {
               const r = getRestaurant(c.restaurantId);
               if (!r) return null;
               return (
-                <li key={c.id}>
+                <li key={c.id} className="flex items-center gap-2">
                   <Link
                     to="/restaurants/$restaurantId"
                     params={{ restaurantId: r.id }}
-                    className="group flex items-center gap-4 py-3"
+                    className="group flex min-w-0 flex-1 items-center gap-4 py-3"
                   >
                     <span className="w-8 text-center font-display text-2xl font-semibold tabular-nums text-muted-foreground">
                       {formatDate(c.visitDate, { day: "numeric", month: undefined })}
@@ -255,6 +269,13 @@ function Diary({ checkIns }: { checkIns: CheckIn[] }) {
                     </div>
                     <Stars value={c.rating} size={13} />
                   </Link>
+                  {canRemove && (
+                    <CheckInActions
+                      checkIn={c}
+                      restaurantName={r.name}
+                      aria-label={`Options for check-in at ${r.name}`}
+                    />
+                  )}
                 </li>
               );
             })}

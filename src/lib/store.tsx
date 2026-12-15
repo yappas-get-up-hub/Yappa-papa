@@ -1,11 +1,19 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "./auth";
-import { saveCheckIn, type CheckInDraft } from "./check-ins";
+import {
+  deleteCheckIn,
+  saveCheckIn,
+  updateCheckIn,
+  type CheckInDraft,
+  type CheckInEditInput,
+} from "./check-ins";
 import { initialState } from "./mock-data";
 import { reducer, type NewCheckInInput, type ProfileDetails } from "./store-reducer";
 import type { AppState, CheckIn, Restaurant, User } from "./types";
+import { backfillRestaurantCoversOnce } from "./backfill-restaurant-covers";
 import { loadRestaurants } from "./top-restaurants";
+import { ensureYappasHqCheckIn } from "./yappas-hq";
 import {
   loadUserProfile,
   savePublicProfile,
@@ -32,12 +40,18 @@ interface StoreValue {
   authUid: string | null;
   /** Restaurants from the Firestore restaurants collection (empty until loaded or when signed out). */
   firestoreRestaurants: Restaurant[];
+  /** Merges a newly created/ensured Firestore restaurant into the local catalog cache. */
+  registerFirestoreRestaurant: (restaurant: Restaurant) => void;
   addCheckIn: (input: NewCheckInInput) => CheckIn;
   /**
    * Posts a check-in from the check-in page. Signed in, the photos go to Firebase Storage and the
    * check-in to Firestore checkIns before it is added to the feed; signed out, it stays local.
    */
   postCheckIn: (draft: CheckInDraft) => Promise<CheckIn>;
+  /** Deletes your check-in from Firestore (when signed in) and removes it from the local feed. */
+  removeCheckIn: (checkInId: string) => Promise<void>;
+  /** Edits only the review text and photos on your check-in. */
+  editCheckIn: (checkInId: string, edit: CheckInEditInput) => Promise<void>;
   toggleLike: (checkInId: string) => void;
   addComment: (checkInId: string, text: string) => void;
   toggleSave: (restaurantId: string) => void;
@@ -103,21 +117,69 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [authUser]);
 
   // Restaurants from Firestore, used by the Top Three picker; reading them requires sign-in.
+  // After the first load, backfill Mapbox covers onto older places (previous check-ins) that
+  // were saved without a coverPhoto. Also ensure Yappas HQ exists as a real check-in.
   useEffect(() => {
     if (!authUid) {
       setFirestoreRestaurants([]);
       return;
     }
     let cancelled = false;
+    const storeUserId = state.currentUserId;
     loadRestaurants()
-      .then((restaurants) => {
-        if (!cancelled) setFirestoreRestaurants(restaurants);
+      .then(async (restaurants) => {
+        if (cancelled) return;
+        setFirestoreRestaurants(restaurants);
+        try {
+          const hq = await ensureYappasHqCheckIn(authUid, storeUserId);
+          if (cancelled) return;
+          setFirestoreRestaurants((list) => {
+            if (list.some((r) => r.id === hq.restaurant.id)) {
+              return list.map((r) => (r.id === hq.restaurant.id ? hq.restaurant : r));
+            }
+            return [hq.restaurant, ...list];
+          });
+          // Keep the feed in sync with the real Firestore HQ check-in (upsert by id).
+          dispatch({
+            type: "addCheckIn",
+            id: hq.checkIn.id,
+            createdAt: hq.checkIn.createdAt,
+            input: {
+              restaurantId: hq.checkIn.restaurantId,
+              photos: hq.checkIn.photos,
+              rating: hq.checkIn.rating,
+              aspects: hq.checkIn.aspects,
+              review: hq.checkIn.review,
+              dishes: hq.checkIn.dishes,
+              visitDate: hq.checkIn.visitDate,
+            },
+          });
+        } catch (error: unknown) {
+          console.error("Couldn't ensure Yappas HQ check-in", error);
+        }
+        return backfillRestaurantCoversOnce((restaurant) => {
+          if (cancelled) return;
+          setFirestoreRestaurants((list) =>
+            list.map((r) => (r.id === restaurant.id ? restaurant : r)),
+          );
+        }).then((withCovers) => {
+          if (!cancelled) setFirestoreRestaurants(withCovers);
+        });
       })
       .catch((error: unknown) => console.error("Couldn't load restaurants from Firestore", error));
     return () => {
       cancelled = true;
     };
-  }, [authUid]);
+  }, [authUid, state.currentUserId]);
+
+  const registerFirestoreRestaurant = (restaurant: Restaurant) => {
+    setFirestoreRestaurants((list) => {
+      if (list.some((r) => r.id === restaurant.id)) {
+        return list.map((r) => (r.id === restaurant.id ? restaurant : r));
+      }
+      return [restaurant, ...list];
+    });
+  };
 
   const value = useMemo<StoreValue>(() => {
     const userMap = new Map(state.users.map((u) => [u.id, u]));
@@ -147,6 +209,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       getRestaurant: (id) => restaurantMap.get(id),
       authUid,
       firestoreRestaurants,
+      registerFirestoreRestaurant,
       addCheckIn: (input) => {
         const id = uid("c");
         const createdAt = new Date().toISOString();
@@ -161,11 +224,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
       },
       postCheckIn: async (draft) => {
-        const { files, previews, visitDate, aspects, ...rest } = draft;
-        const saved = authUid ? await saveCheckIn(authUid, rest, aspects, files, visitDate) : null;
+        const { files, previews, aspects, ...rest } = draft;
+        const visitedAt = new Date().toISOString();
+        const saved = authUid ? await saveCheckIn(authUid, rest, aspects, files, visitedAt) : null;
         const id = saved?.id ?? uid("c");
-        const createdAt = new Date().toISOString();
-        const fallback = restaurantMap.get(rest.restaurantId)?.image;
+        const createdAt = visitedAt;
+        // Check-in photos are only the user's uploads — restaurant hero comes from Mapbox coverPhoto.
         const photos = saved ? saved.photos : previews;
         const input: NewCheckInInput = {
           ...rest,
@@ -177,11 +241,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             atmosphere: aspects.atmosphere || Math.round(rest.rating),
             value: aspects.value || Math.round(rest.rating),
           },
-          photos: photos.length ? photos : fallback ? [fallback] : [],
-          visitDate: new Date(`${visitDate || createdAt.slice(0, 10)}T12:00:00Z`).toISOString(),
+          photos,
+          visitDate: visitedAt,
         };
         dispatch({ type: "addCheckIn", input, id, createdAt });
         return { ...input, id, createdAt, userId: state.currentUserId, likes: [], comments: [] };
+      },
+      removeCheckIn: async (checkInId) => {
+        const existing = state.checkIns.find((checkIn) => checkIn.id === checkInId);
+        if (
+          existing &&
+          existing.userId !== state.currentUserId &&
+          existing.userId !== authUid
+        ) {
+          throw new Error("You can only remove your own check-ins.");
+        }
+        // Sample mock posts (c1, c2, …) are local-only; real visits use Firestore ids.
+        if (authUid && !/^c\d+$/.test(checkInId)) {
+          await deleteCheckIn(authUid, checkInId);
+        }
+        dispatch({ type: "removeCheckIn", checkInId });
+      },
+      editCheckIn: async (checkInId, edit) => {
+        const existing = state.checkIns.find((checkIn) => checkIn.id === checkInId);
+        if (
+          existing &&
+          existing.userId !== state.currentUserId &&
+          existing.userId !== authUid
+        ) {
+          throw new Error("You can only edit your own check-ins.");
+        }
+        let review: string;
+        let photos: string[];
+        if (authUid && !/^c\d+$/.test(checkInId)) {
+          const saved = await updateCheckIn(authUid, checkInId, edit);
+          review = saved.review;
+          photos = saved.photos;
+        } else {
+          // Signed out / sample posts: keep existing URLs and local object-URL previews.
+          review = edit.review.trim().slice(0, 500);
+          photos = [
+            ...edit.keepPhotos,
+            ...edit.addFiles.map((file) => URL.createObjectURL(file)),
+          ]
+            .filter(Boolean)
+            .slice(0, 10);
+          if (photos.length === 0) throw new Error("Add at least one photo.");
+        }
+        dispatch({ type: "updateCheckIn", checkInId, review, photos });
       },
       toggleLike: (checkInId) => dispatch({ type: "toggleLike", checkInId }),
       addComment: (checkInId, text) =>
@@ -197,7 +304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       isSaved: (restaurantId) => state.saved.includes(restaurantId),
       isFollowing: (userId) => me.following.includes(userId),
     };
-  }, [state, authUid, profileSync, firestoreRestaurants]);
+  }, [state, authUid, profileSync, firestoreRestaurants, registerFirestoreRestaurant]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

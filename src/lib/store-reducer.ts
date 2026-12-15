@@ -17,6 +17,8 @@ export type Action =
   | { type: "hydrateProfile"; details: Partial<ProfileDetails> }
   | { type: "setProfilePhoto"; photoURL: string }
   | { type: "addCheckIn"; input: NewCheckInInput; id: string; createdAt: string }
+  | { type: "updateCheckIn"; checkInId: string; review: string; photos: string[] }
+  | { type: "removeCheckIn"; checkInId: string }
   | { type: "toggleLike"; checkInId: string }
   | { type: "addComment"; checkInId: string; text: string; id: string; createdAt: string }
   | { type: "toggleSave"; restaurantId: string }
@@ -85,11 +87,38 @@ export function reducer(state: AppState, action: Action): AppState {
         ...action.input,
         rating: Math.min(5, Math.max(0.5, action.input.rating)),
       };
+      const without = state.checkIns.filter((c) => c.id !== action.id);
       return {
         ...state,
-        checkIns: [checkIn, ...state.checkIns],
+        checkIns: [checkIn, ...without],
         // Visiting a saved place takes it off the "want to go" list.
         saved: state.saved.filter((id) => id !== action.input.restaurantId),
+      };
+    }
+    case "updateCheckIn": {
+      const target = state.checkIns.find((c) => c.id === action.checkInId);
+      if (!target || target.userId !== me) return state;
+      const photos = action.photos.filter(Boolean).slice(0, 10);
+      if (photos.length === 0) return state;
+      return {
+        ...state,
+        checkIns: state.checkIns.map((c) =>
+          c.id === action.checkInId
+            ? { ...c, review: action.review.trim().slice(0, 500), photos }
+            : c,
+        ),
+      };
+    }
+    case "removeCheckIn": {
+      const target = state.checkIns.find((c) => c.id === action.checkInId);
+      if (!target) {
+        // Still allow a no-op dispatch when the visit only lived in Firestore.
+        return state;
+      }
+      if (target.userId !== me) return state;
+      return {
+        ...state,
+        checkIns: state.checkIns.filter((c) => c.id !== action.checkInId),
       };
     }
     case "toggleLike":

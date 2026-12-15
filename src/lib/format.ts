@@ -1,4 +1,3 @@
-import { REFERENCE_NOW } from "./mock-data";
 import type { AspectKey, CheckIn } from "./types";
 
 export const ASPECTS: { key: AspectKey; label: string }[] = [
@@ -8,15 +7,30 @@ export const ASPECTS: { key: AspectKey; label: string }[] = [
   { key: "value", label: "Value" },
 ];
 
-export function timeAgo(iso: string): string {
+/** Relative time for the feed. Uses wall-clock `now` so live check-ins age correctly. */
+export function timeAgo(iso: string, now: number = Date.now()): string {
   const then = new Date(iso).getTime();
-  const diff = REFERENCE_NOW - then;
-  if (diff < 60 * 60_000) return "Just now";
-  const h = Math.floor(diff / 3600_000);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 7) return `${d}d ago`;
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const diff = Math.max(0, now - then);
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  const week = 7 * day;
+
+  if (diff < 5 * minute) return "Just now";
+  if (diff < hour) {
+    const minutes = Math.floor(diff / minute);
+    return `${minutes}m ago`;
+  }
+  if (diff < day) {
+    const hours = Math.floor(diff / hour);
+    return `${hours}h ago`;
+  }
+  if (diff < week) {
+    const days = Math.floor(diff / day);
+    return `${days}d ago`;
+  }
+  const weeks = Math.floor(diff / week);
+  return `${weeks}w ago`;
 }
 
 export function formatDate(iso: string, opts: Intl.DateTimeFormatOptions = {}) {

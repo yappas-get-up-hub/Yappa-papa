@@ -1,13 +1,19 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Bookmark, MapPin, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
 
+import { PhotoViewer } from "@/components/photo-viewer";
+import { CheckInActions } from "@/components/check-in-actions";
+import { RestaurantYappaRating } from "@/components/restaurant-yappa-rating";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
-import { ASPECTS, formatDate, priceLabel, restaurantStats } from "@/lib/format";
+import { useRestaurantCheckIns } from "@/lib/check-ins";
+import { formatDate, priceLabel, restaurantStats } from "@/lib/format";
+import { resolveRestaurantImage } from "@/lib/restaurant-images";
 import { useStore } from "@/lib/store";
+import type { CheckIn, User } from "@/lib/types";
 import { userSlug } from "@/lib/user-slug";
-import type { User } from "@/lib/types";
 
 export const Route = createFileRoute("/restaurants/$restaurantId")({
   head: () => ({
@@ -26,8 +32,39 @@ export const Route = createFileRoute("/restaurants/$restaurantId")({
 function RestaurantPage() {
   const { restaurantId } = Route.useParams();
   const router = useRouter();
-  const { state, me, getRestaurant, getUser, isSaved, toggleSave } = useStore();
+  const { state, me, authUid, getRestaurant, getUser, isSaved, toggleSave } = useStore();
   const r = getRestaurant(restaurantId);
+  // Discover's side panel reads Firestore; this page used to only see local reducer check-ins.
+  const firestoreVisits = useRestaurantCheckIns(authUid ? restaurantId : null);
+
+  const visits = useMemo(() => {
+    const byId = new Map<string, CheckIn>();
+    for (const checkIn of firestoreVisits ?? []) byId.set(checkIn.id, checkIn);
+    for (const checkIn of state.checkIns) {
+      if (checkIn.restaurantId !== restaurantId) continue;
+      if (byId.has(checkIn.id)) continue;
+      byId.set(checkIn.id, checkIn);
+    }
+    return [...byId.values()].sort((a, b) => b.visitDate.localeCompare(a.visitDate));
+  }, [firestoreVisits, state.checkIns, restaurantId]);
+
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState(0);
+
+  // Hero is the Mapbox restaurant cover only — check-in photos stay in the gallery below.
+  const cover = r?.image ? resolveRestaurantImage(r.image) : "";
+  const photos = useMemo(() => {
+    if (!r) return [];
+    const seen = new Set<string>();
+    const list: string[] = [];
+    const visitPhotos = visits.flatMap((v) => v.photos.map(resolveRestaurantImage));
+    for (const src of [cover, ...visitPhotos]) {
+      if (!src || seen.has(src)) continue;
+      seen.add(src);
+      list.push(src);
+    }
+    return list;
+  }, [r, cover, visits]);
 
   if (!r) {
     return (
@@ -40,26 +77,46 @@ function RestaurantPage() {
     );
   }
 
-  const stats = restaurantStats(state.checkIns, r.id);
-  const visitors = stats.visitorIds.map((id) => getUser(id)!).filter(Boolean) as User[];
+  const stats = restaurantStats(visits, r.id);
+  const resolveVisitor = (userId: string): User | undefined => {
+    if (userId === me.id || (authUid != null && userId === authUid)) return me;
+    return getUser(userId);
+  };
+  const visitors = stats.visitorIds.map(resolveVisitor).filter(Boolean) as User[];
   const friendVisitors = visitors.filter((u) => me.following.includes(u.id) || u.id === me.id);
-  const photos = stats.visits.flatMap((v) => v.photos);
   const saved = isSaved(r.id);
+
+  const openPhoto = (index: number) => {
+    if (photos.length === 0) return;
+    setViewerIndex(index);
+    setViewerOpen(true);
+  };
 
   return (
     <div>
-      <div className="relative aspect-[4/3] overflow-hidden sm:mx-6 sm:rounded-3xl lg:mx-0 lg:aspect-[16/9]">
-        <img src={r.image} alt={r.name} width={1024} height={1024} className="h-full w-full object-cover" />
-        <div className="photo-fade absolute inset-0" />
+      <div className="relative aspect-[4/3] overflow-hidden venue-cover sm:mx-6 sm:rounded-3xl lg:mx-0 lg:aspect-[16/9]">
+        {cover ? (
+          <button
+            type="button"
+            onClick={() => openPhoto(0)}
+            aria-label={`View photos of ${r.name}`}
+            className="absolute inset-0 block h-full w-full"
+          >
+            <img src={cover} alt={r.name} width={1024} height={1024} className="h-full w-full object-cover" />
+          </button>
+        ) : (
+          <div className="absolute inset-0 venue-cover" aria-hidden />
+        )}
+        <div className="photo-fade pointer-events-none absolute inset-0" />
         <button
           type="button"
           onClick={() => router.history.back()}
           aria-label="Go back"
-          className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-paper/90 backdrop-blur"
+          className="absolute left-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-paper/90 backdrop-blur"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <div className="absolute inset-x-0 bottom-0 p-5 text-paper sm:p-7">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-5 text-paper sm:p-7">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-90">
             {r.cuisine} · {priceLabel(r.price)}
           </p>
@@ -88,50 +145,35 @@ function RestaurantPage() {
           </Button>
         </div>
 
-        <p className="font-display text-xl leading-relaxed">{r.blurb}</p>
-        <div className="flex flex-wrap gap-1.5">
-          {r.tags.map((t) => (
-            <span key={t} className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-              {t}
-            </span>
-          ))}
-        </div>
-
-        {stats.visits.length > 0 && (
-          <section className="grid gap-4 rounded-3xl bg-paper p-5 shadow-soft sm:grid-cols-[auto_1fr] sm:gap-8 sm:p-6">
-            <div className="flex items-center gap-4 sm:flex-col sm:items-start sm:gap-1">
-              <span className="font-display text-6xl font-semibold leading-none tabular-nums">
-                {stats.avg.toFixed(1)}
-              </span>
-              <div>
-                <Stars value={stats.avg} size={16} />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {stats.visits.length} check-in{stats.visits.length > 1 ? "s" : ""}
-                </p>
-              </div>
-            </div>
-            <div className="min-w-0">
-            <h2 className="mb-3 text-sm font-semibold">Papa rating</h2>
-            <dl className="space-y-2.5">
-              {ASPECTS.map(({ key, label }) => (
-                <div key={key} className="flex items-center gap-3 text-sm">
-                  <dt className="w-24 shrink-0 font-medium">{label}</dt>
-                  <dd className="flex flex-1 gap-0.5" aria-label={`${label} ${stats.aspects[key].toFixed(1)} of 5`}>
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <span key={n} className="relative inline-block h-5 w-5 shrink-0 text-base leading-5" aria-hidden="true">
-                        <span className="absolute inset-0 opacity-25 grayscale">🥔</span>
-                        <span className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap" style={{ width: `${Math.max(0, Math.min(1, stats.aspects[key] - (n - 1))) * 100}%` }}>🥔</span>
-                      </span>
-                    ))}
-                  </dd>
-                  <span className="w-8 text-right tabular-nums text-muted-foreground">
-                    {stats.aspects[key].toFixed(1)}
-                  </span>
-                </div>
-              ))}
-            </dl>
-            </div>
+        {r.blurb ? (
+          <section aria-label="About">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              About
+            </h2>
+            <p className="mt-2 font-display text-xl leading-relaxed text-foreground/90">{r.blurb}</p>
           </section>
+        ) : null}
+        {r.tags.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {r.tags.map((t) => (
+              <span
+                key={t}
+                className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+        ) : null}
+
+        {/* Desktop: Yappa rating lives in the right rail. Mobile keeps it inline. */}
+        {stats.visits.length > 0 && (
+          <RestaurantYappaRating
+            className="xl:hidden"
+            avg={stats.avg}
+            visits={stats.visits.length}
+            aspects={stats.aspects}
+          />
         )}
 
         {friendVisitors.length > 0 && (
@@ -153,23 +195,41 @@ function RestaurantPage() {
           </section>
         )}
 
-        {photos.length > 0 && (
+        {photos.length > 1 && (
           <section>
             <h2 className="mb-3 text-2xl font-semibold">Photos</h2>
             <div className="no-scrollbar snap-row -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               {photos.map((p, i) => (
-                <img
+                <button
                   key={p + i}
-                  src={p}
-                  alt={`${r.name} photo ${i + 1}`}
-                  loading="lazy"
-                  width={1024}
-                  height={1024}
-                  className="h-44 w-44 shrink-0 rounded-2xl object-cover"
-                />
+                  type="button"
+                  onClick={() => openPhoto(i)}
+                  aria-label={`View ${r.name} photo ${i + 1} of ${photos.length}`}
+                  className="h-44 w-44 shrink-0 overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <img
+                    src={p}
+                    alt={`${r.name} photo ${i + 1}`}
+                    loading="lazy"
+                    width={1024}
+                    height={1024}
+                    className="h-full w-full object-cover transition-transform hover:scale-[1.03]"
+                  />
+                </button>
               ))}
             </div>
           </section>
+        )}
+
+        {photos.length > 0 && (
+          <PhotoViewer
+            photos={photos}
+            alt={r.name}
+            index={viewerIndex}
+            onIndexChange={setViewerIndex}
+            open={viewerOpen}
+            onOpenChange={setViewerOpen}
+          />
         )}
 
         <section>
@@ -179,18 +239,29 @@ function RestaurantPage() {
           )}
           <ul className="divide-y divide-border">
             {stats.visits.map((v) => {
-              const u = getUser(v.userId);
-              if (!u) return null;
+              const isMine =
+                v.userId === me.id || (authUid != null && v.userId === authUid);
+              const u = resolveVisitor(v.userId);
+              if (!u && !isMine) return null;
+              const author = u ?? me;
               return (
                 <li key={v.id} className="flex gap-3 py-5">
-                  <Link to="/users/$userSlug" params={{ userSlug: userSlug(u) }}>
-                    <UserAvatar user={u} size="md" />
+                  <Link to="/users/$userSlug" params={{ userSlug: userSlug(author) }}>
+                    <UserAvatar user={author} size="md" />
                   </Link>
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-semibold">{u.id === me.id ? "You" : u.name}</span>
+                      <span className="font-semibold">{isMine ? "You" : author.name}</span>
                       <Stars value={v.rating} size={13} />
                       <span className="text-xs text-muted-foreground">{formatDate(v.visitDate)}</span>
+                      {isMine && (
+                        <CheckInActions
+                          checkIn={v}
+                          restaurantName={r.name}
+                          className="ml-auto"
+                          aria-label="Options for your check-in"
+                        />
+                      )}
                     </div>
                     {v.review && <p className="leading-relaxed text-foreground/85">{v.review}</p>}
                   </div>

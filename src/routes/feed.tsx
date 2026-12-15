@@ -1,9 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo } from "react";
 
 import { CheckInCard } from "@/components/checkin-card";
 import { FeedComposer } from "@/components/feed-composer";
 import { UserAvatar } from "@/components/user-avatar";
+import { useUserCheckIns } from "@/lib/check-ins";
 import { useStore } from "@/lib/store";
+import type { CheckIn } from "@/lib/types";
 import { userSlug } from "@/lib/user-slug";
 
 export const Route = createFileRoute("/feed")({
@@ -27,13 +30,26 @@ export const Route = createFileRoute("/feed")({
 });
 
 function FeedPage() {
-  const { state, me, getUser } = useStore();
+  const { state, me, authUid, getUser } = useStore();
+  // Own Firestore check-ins (profile diary source) so they stay on the feed after refresh.
+  const myFirestoreCheckIns = useUserCheckIns(authUid, me.id);
 
-  const circle = new Set([me.id, ...me.following]);
-  const items = state.checkIns.filter((c) => circle.has(c.userId));
+  const circle = useMemo(() => new Set([me.id, ...me.following]), [me.id, me.following]);
+
+  const items = useMemo(() => {
+    const byId = new Map<string, CheckIn>();
+    for (const checkIn of state.checkIns) {
+      if (circle.has(checkIn.userId)) byId.set(checkIn.id, checkIn);
+    }
+    // Prefer the live Firestore copy for your visits (keeps deletes/edits in sync).
+    for (const checkIn of myFirestoreCheckIns ?? []) {
+      byId.set(checkIn.id, checkIn);
+    }
+    return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [state.checkIns, myFirestoreCheckIns, circle]);
 
   const storyUsers = Array.from(
-    new Set(state.checkIns.filter((c) => me.following.includes(c.userId)).map((c) => c.userId)),
+    new Set(items.filter((c) => me.following.includes(c.userId)).map((c) => c.userId)),
   ).flatMap((id) => {
     const user = getUser(id);
     return user ? [user] : [];

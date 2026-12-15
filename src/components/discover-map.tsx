@@ -2,6 +2,8 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useEffect, useRef, useState } from "react";
 
+import { getMapboxToken } from "@/lib/mapbox-token";
+
 export interface MapPlace {
   id: string;
   name: string;
@@ -34,8 +36,8 @@ export default function DiscoverMap({ places, selectedId, onSelect, resetKey }: 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const token = import.meta.env['VITE_LOVABLE_CONNECTOR_MAPBOX_PUBLIC_TOKEN'];
-    if (!token || !token.startsWith("pk.")) {
+    const token = getMapboxToken();
+    if (!token) {
       setError("A Mapbox public token is needed to display the map.");
       return;
     }
@@ -103,7 +105,11 @@ export default function DiscoverMap({ places, selectedId, onSelect, resetKey }: 
     if (!map || !ready || places.length === 0) return;
     const bounds = new mapboxgl.LngLatBounds();
     for (const place of places) bounds.extend([place.lng, place.lat]);
-    map.fitBounds(bounds, { padding: { top: 180, bottom: 100, left: 60, right: 60 }, maxZoom: 14, duration: 0 });
+    map.fitBounds(bounds, {
+      padding: { top: 180, bottom: 100, left: 60, right: 320 },
+      maxZoom: 14,
+      duration: 0,
+    });
   }, [places, ready, resetKey]);
 
   useEffect(() => {
@@ -114,7 +120,15 @@ export default function DiscoverMap({ places, selectedId, onSelect, resetKey }: 
       marker.getElement().setAttribute("aria-pressed", String(id === selectedId));
     }
     const marker = selectedId ? markersRef.current.get(selectedId) : undefined;
-    if (marker) map.easeTo({ center: marker.getLngLat(), offset: [0, 40], duration: 300, essential: false });
+    // Shift the pin left so it stays visible beside the right-hand detail column.
+    if (marker) {
+      map.easeTo({
+        center: marker.getLngLat(),
+        offset: selectedId ? [-160, 0] : [0, 0],
+        duration: 300,
+        essential: false,
+      });
+    }
   }, [selectedId, places, ready]);
 
   return (

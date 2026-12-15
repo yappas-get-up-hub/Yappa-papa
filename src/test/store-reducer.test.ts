@@ -27,6 +27,37 @@ describe("store reducer", () => {
     expect(next.saved).not.toContain("kogen");
   });
 
+  it("removes your own check-in from the feed", () => {
+    const added = reducer(initialState, { type: "addCheckIn", input, id: "mine", createdAt: "x" });
+    const next = reducer(added, { type: "removeCheckIn", checkInId: "mine" });
+    expect(next.checkIns.find((c) => c.id === "mine")).toBeUndefined();
+  });
+
+  it("updates review and photos on your own check-in", () => {
+    const added = reducer(initialState, {
+      type: "addCheckIn",
+      input: { ...input, photos: ["a.jpg"], review: "Old" },
+      id: "mine",
+      createdAt: "x",
+    });
+    const next = reducer(added, {
+      type: "updateCheckIn",
+      checkInId: "mine",
+      review: "  New review  ",
+      photos: ["b.jpg", "c.jpg"],
+    });
+    expect(next.checkIns.find((c) => c.id === "mine")).toMatchObject({
+      review: "New review",
+      photos: ["b.jpg", "c.jpg"],
+    });
+  });
+
+  it("does not remove someone else's check-in", () => {
+    const other = initialState.checkIns.find((c) => c.userId !== "me")!;
+    const next = reducer(initialState, { type: "removeCheckIn", checkInId: other.id });
+    expect(next).toBe(initialState);
+  });
+
   it("toggles saving a restaurant on and off", () => {
     const once = reducer(initialState, { type: "toggleSave", restaurantId: "salvia" });
     expect(once.saved).toContain("salvia");

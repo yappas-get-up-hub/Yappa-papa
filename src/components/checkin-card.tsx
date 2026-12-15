@@ -3,12 +3,14 @@ import { Bookmark, Heart, MapPin, MessageCircle, Send } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { PhotoCarousel } from "@/components/photo-carousel";
+import { CheckInActions } from "@/components/check-in-actions";
 import { Stars } from "@/components/stars";
 import { UserAvatar } from "@/components/user-avatar";
 import { ASPECTS, priceLabel, timeAgo } from "@/lib/format";
+import { resolveRestaurantImage } from "@/lib/restaurant-images";
 import { useStore } from "@/lib/store";
-import { userSlug } from "@/lib/user-slug";
 import type { CheckIn, User } from "@/lib/types";
+import { userSlug } from "@/lib/user-slug";
 import { cn } from "@/lib/utils";
 
 export function CheckInCard({
@@ -30,7 +32,7 @@ export function CheckInCard({
   /** Hides likes and comments, which aren't saved for Firestore check-ins yet. */
   readOnly?: boolean;
 }) {
-  const { getUser, getRestaurant, me, toggleLike, toggleSave, isSaved, addComment } = useStore();
+  const { getUser, getRestaurant, me, authUid, toggleLike, toggleSave, isSaved, addComment } = useStore();
   const user = author ?? getUser(checkIn.userId);
   const restaurant = getRestaurant(checkIn.restaurantId);
   const [showComments, setShowComments] = useState(checkIn.comments.length > 0 && index < 2);
@@ -40,7 +42,10 @@ export function CheckInCard({
   if (!user || !restaurant) return null;
   const liked = checkIn.likes.includes(me.id);
   const saved = isSaved(restaurant.id);
-  const isMine = user.id === me.id;
+  const isMine =
+    user.id === me.id ||
+    checkIn.userId === me.id ||
+    (authUid != null && (checkIn.userId === authUid || user.firestoreId === authUid));
 
   const like = () => {
     toggleLike(checkIn.id);
@@ -72,10 +77,18 @@ export function CheckInCard({
           </Link>
         </div>
         <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(checkIn.createdAt)}</span>
+        {isMine && (
+          <CheckInActions
+            checkIn={checkIn}
+            restaurantName={restaurant.name}
+            className="-mr-1.5"
+            aria-label={`Options for check-in at ${restaurant.name}`}
+          />
+        )}
       </header>
 
       <PhotoCarousel
-        photos={checkIn.photos}
+        photos={checkIn.photos.map(resolveRestaurantImage)}
         alt={`${restaurant.name} by ${user.name}`}
         className="h-[52dvh] sm:h-[56dvh]"
         enableFullView={enablePhotoViewer}

@@ -53,14 +53,18 @@ export function RestaurantCard({
           className,
         )}
       >
-        <img
-          src={restaurant.image}
-          alt={restaurant.name}
-          loading="lazy"
-          width={1024}
-          height={1024}
-          className="h-20 w-20 shrink-0 rounded-xl object-cover"
-        />
+        {restaurant.image ? (
+          <img
+            src={restaurant.image}
+            alt={restaurant.name}
+            loading="lazy"
+            width={1024}
+            height={1024}
+            className="h-20 w-20 shrink-0 rounded-xl object-cover"
+          />
+        ) : (
+          <span className="h-20 w-20 shrink-0 rounded-xl venue-cover" aria-hidden />
+        )}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="truncate font-display text-lg font-semibold leading-tight group-hover:text-primary">
             {restaurant.name}
@@ -89,15 +93,17 @@ export function RestaurantCard({
       params={{ restaurantId: restaurant.id }}
       className={cn("group block", className)}
     >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-muted shadow-soft">
-        <img
-          src={restaurant.image}
-          alt={restaurant.name}
-          loading="lazy"
-          width={1024}
-          height={1024}
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
+      <div className="relative aspect-[4/5] overflow-hidden rounded-3xl venue-cover shadow-soft">
+        {restaurant.image ? (
+          <img
+            src={restaurant.image}
+            alt={restaurant.name}
+            loading="lazy"
+            width={1024}
+            height={1024}
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+        ) : null}
         <div className="photo-fade absolute inset-0" />
         <div className="absolute right-3 top-3">{saveButton}</div>
         {stats.visits.length > 0 && (

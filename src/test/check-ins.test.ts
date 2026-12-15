@@ -30,16 +30,25 @@ describe("check-in mapping", () => {
     });
     expect(fields).not.toHaveProperty("service");
     expect(fields).not.toHaveProperty("value");
-    expect(fields.visitDate.toDate().toISOString()).toBe("2026-03-04T12:00:00.000Z");
+    expect(fields.visitDate.toDate().toISOString()).toBe("2026-03-04T00:00:00.000Z");
   });
 
   it("keeps the rating within 0.5–5", () => {
     expect(toFirestoreCheckIn("u", { ...input, rating: 9 }, {}, [], "2026-01-01").rating).toBe(5);
   });
 
-  it("falls back to today for a malformed date", () => {
-    const today = new Date().toISOString().slice(0, 10);
-    expect(visitDateTimestamp("nope").toDate().toISOString().slice(0, 10)).toBe(today);
+  it("stores the full check-in timestamp", () => {
+    expect(visitDateTimestamp("2026-03-04T15:30:00.000Z").toDate().toISOString()).toBe(
+      "2026-03-04T15:30:00.000Z",
+    );
+  });
+
+  it("falls back to now for a malformed date", () => {
+    const before = Date.now();
+    const stamp = visitDateTimestamp("nope").toDate().getTime();
+    const after = Date.now();
+    expect(stamp).toBeGreaterThanOrEqual(before);
+    expect(stamp).toBeLessThanOrEqual(after);
   });
 });
 

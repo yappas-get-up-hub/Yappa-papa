@@ -9,7 +9,7 @@ import mezze from "@/assets/food-mezze.jpg";
 import wine from "@/assets/food-wine.jpg";
 import steak from "@/assets/food-steak.jpg";
 import dessert from "@/assets/food-dessert.jpg";
-import yappasHqBirthday from "@/assets/yappas-hq-birthday.webp.asset.json";
+import yappasHqBirthday from "@/assets/yappas-hq-birthday.jpg";
 
 import type { AppState, CheckIn, Restaurant, User } from "./types";
 
@@ -252,7 +252,7 @@ export const restaurants: Restaurant[] = [
     neighborhood: "Merrifield",
     city: "Merrifield, VA",
     price: 1,
-    image: yappasHqBirthday.url,
+    image: yappasHqBirthday,
     blurb: "Home base. Birthdays, cake, and the occasional Maradona impression.",
     tags: ["Birthdays", "Cake", "Home turf"],
     lat: 38.8734,
@@ -261,22 +261,7 @@ export const restaurants: Restaurant[] = [
 ];
 
 const checkIns: CheckIn[] = [
-  {
-    id: "c0",
-    userId: "me",
-    restaurantId: "yappashq",
-    createdAt: hoursAgo(1),
-    visitDate: hoursAgo(2),
-    photos: [yappasHqBirthday.url],
-    rating: 5,
-    aspects: { food: 5, service: 5, atmosphere: 5, value: 5 },
-    review: "Birthday at HQ. Strawberry cake, good company, shakas all around. Perfect night.",
-    dishes: ["Strawberry birthday cake"],
-    likes: ["priya", "jonah", "sofia"],
-    comments: [
-      { id: "cm0", userId: "priya", text: "Happy birthday!! Save me a slice.", createdAt: hoursAgo(0.5) },
-    ],
-  },
+  // Yappas HQ birthday check-in lives in Firestore for signed-in accounts (see ensureYappasHqCheckIn).
   {
     id: "c1",
     userId: "priya",
