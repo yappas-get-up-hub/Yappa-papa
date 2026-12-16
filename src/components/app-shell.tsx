@@ -1,5 +1,5 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Bookmark, Compass, Home, LogIn, LogOut, Pencil, Plus, User as UserIcon, Users } from "lucide-react";
+import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { ArrowLeft, Bookmark, Compass, Home, LogIn, LogOut, Pencil, Plus, User as UserIcon, Users } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
@@ -43,21 +43,37 @@ function isYouPath(pathname: string, authUid: string | null, meSlug: string): bo
   return pathname === `/users/${meSlug}`;
 }
 
+/** Someone else's profile — not your own You tab. */
+function isOtherProfilePath(pathname: string, authUid: string | null, meSlug: string): boolean {
+  if (pathname.startsWith("/people/")) {
+    const uid = decodeURIComponent(pathname.slice("/people/".length));
+    return Boolean(uid) && uid !== authUid;
+  }
+  if (pathname.startsWith("/users/")) {
+    const slug = decodeURIComponent(pathname.slice("/users/".length));
+    return Boolean(slug) && slug !== meSlug;
+  }
+  return false;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { me, authUid } = useStore();
+  const meSlug = userSlug(me);
   const isMap = pathname === "/discover";
   const isCheckIn = pathname === "/check-in";
+  const otherProfile = isOtherProfilePath(pathname, authUid, meSlug);
   // Logo bar on most screens; map/check-in/saved/You use their own top chrome.
+  // Other profiles keep the header shell but swap in a back button.
   const hideMobileHeader =
-    isCheckIn || isMap || pathname === "/saved" || isYouPath(pathname, authUid, userSlug(me));
+    isCheckIn || isMap || pathname === "/saved" || isYouPath(pathname, authUid, meSlug);
   return (
     <div
       className={
         isCheckIn || isMap ? "h-dvh overflow-hidden" : "min-h-screen"
       }
     >
-      {!hideMobileHeader && <MobileHeader />}
+      {!hideMobileHeader && <MobileHeader backOnly={otherProfile} />}
       <div
         className={
           isMap
@@ -203,7 +219,23 @@ function DesktopSidebar() {
   );
 }
 
-function MobileHeader() {
+function MobileHeader({ backOnly = false }: { backOnly?: boolean }) {
+  const router = useRouter();
+  if (backOnly) {
+    return (
+      <header className="sticky top-0 z-30 flex h-14 items-center border-b border-border/60 bg-background/85 px-2 backdrop-blur-md lg:hidden">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Go back"
+          onClick={() => router.history.back()}
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+      </header>
+    );
+  }
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-md lg:hidden">
       <Link to="/feed" aria-label="Yappas home">

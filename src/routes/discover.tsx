@@ -175,8 +175,8 @@ function DiscoverPage() {
         </Suspense>
       </ClientOnly>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 p-4 sm:p-6">
-        <div className="pointer-events-auto max-w-lg">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 pt-4 sm:p-6">
+        <div className="pointer-events-auto px-4 sm:max-w-lg sm:px-0">
           <div className="flex items-center gap-3">
             <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-full border border-border bg-paper px-4 shadow-soft focus-within:ring-2 focus-within:ring-ring">
               <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
@@ -210,37 +210,41 @@ function DiscoverPage() {
               <Focus />
             </Button>
           </div>
-          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
+        </div>
+        {/* Cuisine pills: full-bleed scroll on mobile, not clipped to the search column */}
+        <div className="pointer-events-auto no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:max-w-lg sm:px-0">
+          <Button
+            size="sm"
+            className="shrink-0"
+            variant={cuisine === null ? "ink" : "outline"}
+            aria-pressed={cuisine === null}
+            onClick={() => {
+              setCuisine(null);
+              setSelectedId(null);
+            }}
+          >
+            All
+          </Button>
+          {cuisines.map((item) => (
             <Button
+              key={item}
               size="sm"
-              variant={cuisine === null ? "ink" : "outline"}
-              aria-pressed={cuisine === null}
+              className="shrink-0"
+              variant={cuisine === item ? "ink" : "outline"}
+              aria-pressed={cuisine === item}
               onClick={() => {
-                setCuisine(null);
+                setCuisine(cuisine === item ? null : item);
                 setSelectedId(null);
               }}
             >
-              All
+              {item}
             </Button>
-            {cuisines.map((item) => (
-              <Button
-                key={item}
-                size="sm"
-                className="shrink-0"
-                variant={cuisine === item ? "ink" : "outline"}
-                aria-pressed={cuisine === item}
-                onClick={() => {
-                  setCuisine(cuisine === item ? null : item);
-                  setSelectedId(null);
-                }}
-              >
-                {item}
-              </Button>
-            ))}
-          </div>
+          ))}
+        </div>
+        <div className="pointer-events-auto mt-2 px-4 sm:max-w-lg sm:px-0">
           <p
             role="status"
-            className={`mt-2 inline-block rounded-lg bg-paper/95 px-3 py-1.5 text-xs shadow-soft ${
+            className={`inline-block rounded-lg bg-paper/95 px-3 py-1.5 text-xs shadow-soft ${
               status === "error" ? "text-destructive" : "text-muted-foreground"
             }`}
           >
