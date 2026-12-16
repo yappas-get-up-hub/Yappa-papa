@@ -33,12 +33,24 @@ const MOBILE_NAV = [
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
 ] as const;
 
+function isYouPath(pathname: string, authUid: string | null, meSlug: string): boolean {
+  if (authUid) {
+    return (
+      pathname === `/people/${authUid}` ||
+      pathname === `/people/${encodeURIComponent(authUid)}`
+    );
+  }
+  return pathname === `/users/${meSlug}`;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useLocation({ select: (location) => location.pathname });
+  const { me, authUid } = useStore();
   const isMap = pathname === "/discover";
   const isCheckIn = pathname === "/check-in";
-  // Keep the shared logo bar on most screens; map/check-in/saved use their own top chrome.
-  const hideMobileHeader = isCheckIn || isMap || pathname === "/saved";
+  // Logo bar on most screens; map/check-in/saved/You use their own top chrome.
+  const hideMobileHeader =
+    isCheckIn || isMap || pathname === "/saved" || isYouPath(pathname, authUid, userSlug(me));
   return (
     <div
       className={
