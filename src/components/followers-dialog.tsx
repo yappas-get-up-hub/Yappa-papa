@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { useState } from "react";
 
-import { glassBackClassName, PushPageHeader } from "@/components/push-page-header";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -77,22 +76,16 @@ export function FollowersStat({
       </div>
       <DialogContent
         showCloseButton={false}
-        className="inset-0 left-0 top-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-4 overflow-hidden rounded-none border-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-0 sm:inset-auto sm:left-[50%] sm:top-[50%] sm:h-auto sm:max-h-[80vh] sm:max-w-md sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:border sm:p-6 sm:pt-6"
+        className="inset-0 left-0 top-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-4 overflow-hidden rounded-none border-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:inset-auto sm:left-[50%] sm:top-[50%] sm:h-auto sm:max-h-[80vh] sm:max-w-md sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:border sm:p-6"
       >
-        <PushPageHeader
-          className="px-0 sm:px-0 lg:flex"
-          title="Followers"
-          back={
-            <DialogClose
-              type="button"
-              aria-label="Back"
-              className={`absolute left-0 sm:left-0 ${glassBackClassName}`}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </DialogClose>
-          }
-        />
-        <DialogTitle className="sr-only">Followers</DialogTitle>
+        <div className="flex shrink-0 items-center gap-2">
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="icon" className="sm:hidden" aria-label="Close">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </DialogClose>
+          <DialogTitle className="text-lg font-semibold">Followers</DialogTitle>
+        </div>
         <DialogDescription className="sr-only">
           People who follow {user.name}.
         </DialogDescription>

@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Save } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import { userSlug } from "@/lib/user-slug";
 import { useStore } from "@/lib/store";
 import type { ProfileDetails } from "@/lib/store-reducer";
 import type { User } from "@/lib/types";
@@ -11,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CityInput } from "@/components/city-input";
 import { ProfilePhotoPicker } from "@/components/profile-photo-picker";
-import { GlassBackLink, PushPageHeader } from "@/components/push-page-header";
 import { UserAvatar } from "@/components/user-avatar";
 
 export const Route = createFileRoute("/profile")({
@@ -29,7 +27,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function MyProfile() {
-  const { me, authUid, state, getRestaurant, updateProfile, updateProfilePhoto, profileSync } = useStore();
+  const { me, state, getRestaurant, updateProfile, updateProfilePhoto, profileSync } = useStore();
   const cuisineCounts = new Map<string, number>();
   state.checkIns.filter((checkIn) => checkIn.userId === me.id).forEach((checkIn) => {
     const restaurant = getRestaurant(checkIn.restaurantId);
@@ -37,30 +35,14 @@ function MyProfile() {
   });
   const topCuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
   const maxCuisine = topCuisines[0]?.[1] ?? 1;
-  const back = authUid ? (
-    <GlassBackLink to="/people/$uid" params={{ uid: authUid }} aria-label="Back to You" />
-  ) : (
-    <GlassBackLink
-      to="/users/$userSlug"
-      params={{ userSlug: userSlug(me) }}
-      aria-label="Back to You"
-    />
-  );
   return (
     <section className="lg:pt-0">
-      <PushPageHeader title="Personal details" back={back} />
       <div className="px-4 sm:px-6 lg:px-0">
-        <div className="hidden items-center gap-4 border-b border-border pb-6 pt-6 lg:flex">
+        <div className="flex items-center gap-4 border-b border-border pb-6 pt-6">
           <UserAvatar user={me} size="lg" />
           <div>
             <h1 className="text-3xl font-semibold">Personal details</h1>
             <p className="mt-1 text-sm text-muted-foreground">@{me.handle}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-4 border-b border-border pb-6 lg:hidden">
-          <UserAvatar user={me} size="lg" />
-          <div>
-            <p className="text-sm text-muted-foreground">@{me.handle}</p>
           </div>
         </div>
         {profileSync === "loading" ? (

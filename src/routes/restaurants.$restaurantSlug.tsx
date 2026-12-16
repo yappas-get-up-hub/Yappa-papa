@@ -1,10 +1,9 @@
 import { createFileRoute, Link, Navigate, useRouter } from "@tanstack/react-router";
-import { Bookmark, ChevronLeft, MapPin, Plus } from "lucide-react";
+import { ArrowLeft, Bookmark, MapPin, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { PhotoViewer } from "@/components/photo-viewer";
 import { CheckInActions } from "@/components/check-in-actions";
-import { glassBackClassName } from "@/components/push-page-header";
 import { RestaurantYappaRating } from "@/components/restaurant-yappa-rating";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
@@ -200,9 +199,9 @@ function RestaurantPage() {
           type="button"
           onClick={() => router.history.back()}
           aria-label="Go back"
-          className={`absolute left-4 top-4 z-10 ${glassBackClassName}`}
+          className="absolute left-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-paper backdrop-blur-sm transition-colors hover:bg-black/45"
         >
-          <ChevronLeft className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5" />
         </button>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-5 text-paper sm:p-7">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-90">

@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { BookOpen, ChevronDown, Grid3x3, MapPin, MessageSquareQuote, Pencil, Users } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -7,7 +7,6 @@ import { FollowersStat } from "@/components/followers-dialog";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { ProfileFavorites } from "@/components/profile-favorites";
 import { CheckInActions } from "@/components/check-in-actions";
-import { GlassBackButton, PushPageHeader } from "@/components/push-page-header";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
@@ -25,7 +24,6 @@ import { cn } from "@/lib/utils";
 type Tab = "diary" | "photos" | "reviews";
 
 export function ProfileView({ user }: { user: User }) {
-  const router = useRouter();
   const { state, me, authUid, isAlexRivera, isFollowing, toggleFollow } = useStore();
   const [tab, setTab] = useState<Tab>("reviews");
   const [topThreeOpen, setTopThreeOpen] = useState(false);
@@ -146,29 +144,16 @@ export function ProfileView({ user }: { user: User }) {
 
   return (
     <div>
-      {/* Soft fade above the floating tab bar — only on your own profile (push pages hide the nav). */}
-      {isMe && (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-background via-background/70 to-transparent lg:hidden"
-          style={{
-            height:
-              "calc(3.5rem + max(1.25rem, calc(0.5rem + env(safe-area-inset-bottom))))",
-          }}
-        />
-      )}
-      {!isMe && (
-        <PushPageHeader
-          title=""
-          back={
-            <GlassBackButton
-              aria-label="Go back"
-              onClick={() => router.history.back()}
-            />
-          }
-        />
-      )}
-      <section className={cn("px-4 sm:px-6 lg:px-0 lg:pt-0", isMe ? "pt-6" : "pt-2 lg:pt-0")}>
+      {/* Soft fade above the floating tab bar on mobile. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-background via-background/70 to-transparent lg:hidden"
+        style={{
+          height:
+            "calc(3.5rem + max(1.25rem, calc(0.5rem + env(safe-area-inset-bottom))))",
+        }}
+      />
+      <section className="px-4 pt-6 sm:px-6 lg:px-0 lg:pt-0">
         <div className="flex items-start gap-4 lg:gap-5">
           <div
             className="shrink-0 lg:!h-24 lg:!w-24"

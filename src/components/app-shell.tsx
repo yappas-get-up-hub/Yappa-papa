@@ -33,29 +33,12 @@ const MOBILE_NAV = [
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
 ] as const;
 
-/**
- * Primary mobile tabs keep the floating bottom nav. Everything else is a push
- * page (back chevron chrome) and hides the tab bar on small screens.
- */
-function isMobileTabPath(pathname: string, authUid: string | null, meSlug: string): boolean {
-  if (pathname === "/feed" || pathname === "/discover" || pathname === "/saved") return true;
-  if (authUid) {
-    return (
-      pathname === `/people/${authUid}` ||
-      pathname === `/people/${encodeURIComponent(authUid)}`
-    );
-  }
-  return pathname === `/users/${meSlug}`;
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useLocation({ select: (location) => location.pathname });
-  const { me, authUid } = useStore();
   const isMap = pathname === "/discover";
   const isCheckIn = pathname === "/check-in";
-  const showMobileNav = isMobileTabPath(pathname, authUid, userSlug(me));
-  // Feed keeps the Yappas logo bar; every push page (and the other tabs) uses its own chrome.
-  const hideMobileHeader = pathname !== "/feed";
+  // Keep the shared logo bar on most screens; map/check-in/saved use their own top chrome.
+  const hideMobileHeader = isCheckIn || isMap || pathname === "/saved";
   return (
     <div
       className={
@@ -79,10 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ? "min-h-0 min-w-0 flex-1"
               : isCheckIn
                 ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:h-full lg:overflow-hidden"
-                : cn(
-                    "min-w-0 flex-1 lg:pt-8",
-                    showMobileNav ? "pb-safe-nav" : "pb-[max(1rem,env(safe-area-inset-bottom))]",
-                  )
+                : "pb-safe-nav min-w-0 flex-1 lg:pt-8"
           }
         >
           {children}
@@ -91,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <RightRail />
         )}
       </div>
-      {showMobileNav && <MobileNav />}
+      {!isCheckIn && <MobileNav />}
     </div>
   );
 }

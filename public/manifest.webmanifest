@@ -1,0 +1,17 @@
+{
+  "name": "Yappas",
+  "short_name": "Yappas",
+  "description": "A dining journal for friends",
+  "start_url": "/feed",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

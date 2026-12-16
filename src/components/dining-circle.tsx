@@ -3,7 +3,6 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
-import { GlassBackLink, PushPageHeader } from "@/components/push-page-header";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
@@ -60,29 +59,16 @@ export function DiningCircle() {
       : sampleSearch
     : following;
 
-  const back = authUid ? (
-    <GlassBackLink to="/people/$uid" params={{ uid: authUid }} aria-label="Back to You" />
-  ) : (
-    <GlassBackLink
-      to="/users/$userSlug"
-      params={{ userSlug: userSlug(me) }}
-      aria-label="Back to You"
-    />
-  );
-
   return (
     <div>
-      <PushPageHeader title="My Dining Circle" back={back} />
-      <div className="hidden lg:block">
-        <PageHeader
-          eyebrow="My Dining Circle"
-          title={
-            <>
-              Your dining <em className="text-primary">circle</em>
-            </>
-          }
-        />
-      </div>
+      <PageHeader
+        eyebrow="My Dining Circle"
+        title={
+          <>
+            Your dining <em className="text-primary">circle</em>
+          </>
+        }
+      />
 
       <div className="px-4 sm:px-6 lg:px-0">
         <label className="flex h-11 items-center gap-3 rounded-full border border-border bg-paper px-4 focus-within:ring-2 focus-within:ring-ring">
