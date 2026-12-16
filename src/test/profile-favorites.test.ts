@@ -1,42 +1,144 @@
 import { describe, expect, it } from "vitest";
+
 import { initialState } from "@/lib/mock-data";
 import { reducer } from "@/lib/store-reducer";
+import type { CheckIn } from "@/lib/types";
+
+const visit = (id: string, restaurantId: string, userId = "me"): CheckIn => ({
+  id,
+  userId,
+  restaurantId,
+  createdAt: "2026-11-06T00:00:00Z",
+  visitDate: "2026-11-06T00:00:00Z",
+  photos: ["a.jpg"],
+  rating: 4,
+  aspects: { food: 4, service: 4, atmosphere: 4, value: 4 },
+  review: "Good",
+  dishes: [],
+  likes: [],
+  comments: [],
+});
+
+const withVisits = {
+  ...initialState,
+  checkIns: [
+    visit("v1", "place-a"),
+    visit("v2", "place-b"),
+    visit("v3", "place-c"),
+    visit("v4", "place-d", "priya"),
+  ],
+  profileFavorites: {
+    ...initialState.profileFavorites,
+    me: ["place-a", "place-b", "place-c"],
+    priya: ["place-d"],
+  },
+};
 
 describe("profile top three", () => {
   it("saves three visited restaurants in the chosen order", () => {
-    const next = reducer(initialState, { type: "setProfileFavorites", restaurantIds: ["fiamma", "olea", "ardoise"] });
-    const favorites = next.profileFavorites["me"];
-    expect(favorites).toEqual(["fiamma", "olea", "ardoise"]);
+    const next = reducer(withVisits, {
+      type: "setProfileFavorites",
+      restaurantIds: ["place-c", "place-a", "place-b"],
+    });
+    expect(next.profileFavorites["me"]).toEqual(["place-c", "place-a", "place-b"]);
   });
+
   it("rejects more than three favorites", () => {
-    const sample = initialState.checkIns[0];
-    if (!sample) throw new Error("Missing check-in fixture");
-    const state = { ...initialState, checkIns: [...initialState.checkIns, { ...sample, id: "extra", userId: "me", restaurantId: "salvia" }] };
-    expect(reducer(state, { type: "setProfileFavorites", restaurantIds: ["olea", "ardoise", "fiamma", "salvia"] })).toBe(state);
+    const state = {
+      ...withVisits,
+      checkIns: [...withVisits.checkIns, visit("v5", "place-e")],
+    };
+    expect(
+      reducer(state, {
+        type: "setProfileFavorites",
+        restaurantIds: ["place-a", "place-b", "place-c", "place-e"],
+      }),
+    ).toBe(state);
   });
+
   it("rejects restaurants the profile owner has not visited", () => {
-    expect(reducer(initialState, { type: "setProfileFavorites", restaurantIds: ["kogen"] })).toBe(initialState);
+    expect(
+      reducer(withVisits, { type: "setProfileFavorites", restaurantIds: ["unknown"] }),
+    ).toBe(withVisits);
   });
+
   it("rejects duplicate favorites", () => {
-    expect(reducer(initialState, { type: "setProfileFavorites", restaurantIds: ["olea", "olea"] })).toBe(initialState);
+    expect(
+      reducer(withVisits, {
+        type: "setProfileFavorites",
+        restaurantIds: ["place-a", "place-a", "place-b"],
+      }),
+    ).toBe(withVisits);
   });
+
   it("lets a friend like and switch to dislike with one vote per restaurant", () => {
-    const liked = reducer(initialState, { type: "reactToFavorite", profileId: "priya", restaurantId: "salvia", reaction: "like" });
-    expect(liked.favoriteReactions).toContainEqual({ userId: "me", profileId: "priya", restaurantId: "salvia", reaction: "like" });
-    const disliked = reducer(liked, { type: "reactToFavorite", profileId: "priya", restaurantId: "salvia", reaction: "dislike" });
-    expect(disliked.favoriteReactions.filter((r) => r.userId === "me" && r.profileId === "priya")).toEqual([{ userId: "me", profileId: "priya", restaurantId: "salvia", reaction: "dislike" }]);
+    const liked = reducer(withVisits, {
+      type: "reactToFavorite",
+      profileId: "priya",
+      restaurantId: "place-d",
+      reaction: "like",
+    });
+    expect(liked.favoriteReactions).toContainEqual({
+      userId: "me",
+      profileId: "priya",
+      restaurantId: "place-d",
+      reaction: "like",
+    });
+    const disliked = reducer(liked, {
+      type: "reactToFavorite",
+      profileId: "priya",
+      restaurantId: "place-d",
+      reaction: "dislike",
+    });
+    expect(
+      disliked.favoriteReactions.filter((r) => r.userId === "me" && r.profileId === "priya"),
+    ).toEqual([
+      { userId: "me", profileId: "priya", restaurantId: "place-d", reaction: "dislike" },
+    ]);
   });
+
   it("removes a reaction when clicked again", () => {
-    const action = { type: "reactToFavorite", profileId: "priya", restaurantId: "salvia", reaction: "like" } as const;
-    expect(reducer(reducer(initialState, action), action).favoriteReactions).toEqual(initialState.favoriteReactions);
+    const action = {
+      type: "reactToFavorite",
+      profileId: "priya",
+      restaurantId: "place-d",
+      reaction: "like",
+    } as const;
+    expect(reducer(reducer(withVisits, action), action).favoriteReactions).toEqual(
+      withVisits.favoriteReactions,
+    );
   });
+
   it("prevents self reactions", () => {
-    expect(reducer(initialState, { type: "reactToFavorite", profileId: "me", restaurantId: "olea", reaction: "like" })).toBe(initialState);
+    expect(
+      reducer(withVisits, {
+        type: "reactToFavorite",
+        profileId: "me",
+        restaurantId: "place-a",
+        reaction: "like",
+      }),
+    ).toBe(withVisits);
   });
+
   it("prevents reactions from nonfriends", () => {
-    expect(reducer(initialState, { type: "reactToFavorite", profileId: "nora", restaurantId: "petitmatin", reaction: "like" })).toBe(initialState);
+    expect(
+      reducer(withVisits, {
+        type: "reactToFavorite",
+        profileId: "nora",
+        restaurantId: "place-d",
+        reaction: "like",
+      }),
+    ).toBe(withVisits);
   });
+
   it("prevents reactions on a restaurant outside the top three", () => {
-    expect(reducer(initialState, { type: "reactToFavorite", profileId: "priya", restaurantId: "olea", reaction: "like" })).toBe(initialState);
+    expect(
+      reducer(withVisits, {
+        type: "reactToFavorite",
+        profileId: "priya",
+        restaurantId: "place-a",
+        reaction: "like",
+      }),
+    ).toBe(withVisits);
   });
 });

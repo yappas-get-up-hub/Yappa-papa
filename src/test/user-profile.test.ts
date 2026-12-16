@@ -90,4 +90,32 @@ describe("hydrateProfile", () => {
       handle: "alexeats",
     });
   });
+
+  it("sets firestoreId, clears sample following, and ignores empty name/handle", () => {
+    const next = reducer(initialState, {
+      type: "hydrateProfile",
+      details: { name: "", handle: "  ", city: "Falls Church" },
+      firestoreId: "uid-rato",
+    });
+    const me = next.users.find((user) => user.id === "me");
+    expect(me).toMatchObject({
+      name: "Alex Rivera",
+      handle: "alexeats",
+      city: "Falls Church",
+      firestoreId: "uid-rato",
+      following: [],
+    });
+  });
+
+  it("keeps the sample dining circle for the Alex Rivera demo host", () => {
+    const next = reducer(initialState, {
+      type: "hydrateProfile",
+      details: { name: "Alex Rivera", handle: "alexeats" },
+      firestoreId: "uid-alex",
+      keepSampleFollowing: true,
+    });
+    const me = next.users.find((user) => user.id === "me");
+    expect(me?.firestoreId).toBe("uid-alex");
+    expect(me?.following).toEqual(initialState.users.find((user) => user.id === "me")?.following);
+  });
 });

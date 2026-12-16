@@ -22,7 +22,6 @@ const DESKTOP_NAV = [
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
   { to: "/circle", label: "My Dining Circle", icon: Users, exact: false },
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
-  { to: "/users/$userSlug", label: "You", icon: UserIcon, exact: true },
 ] as const;
 
 /** Mobile bottom bar — Dining Circle lives on the You page instead. */
@@ -30,20 +29,24 @@ const MOBILE_NAV = [
   { to: "/feed", label: "Feed", icon: Home, exact: true },
   { to: "/discover", label: "Discover", icon: Compass, exact: false },
   { to: "/saved", label: "Saved", icon: Bookmark, exact: false },
-  { to: "/users/$userSlug", label: "You", icon: UserIcon, exact: true },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useLocation({ select: (location) => location.pathname });
   const isMap = pathname === "/discover";
   const isCheckIn = pathname === "/check-in";
+  const hideMobileHeader = isCheckIn || isMap || pathname === "/saved";
   return (
-    <div className={isCheckIn ? "min-h-screen lg:h-dvh lg:overflow-hidden" : "min-h-screen"}>
-      {!isCheckIn && <MobileHeader />}
+    <div
+      className={
+        isCheckIn || isMap ? "h-dvh overflow-hidden" : "min-h-screen"
+      }
+    >
+      {!hideMobileHeader && <MobileHeader />}
       <div
         className={
           isMap
-            ? "flex w-full"
+            ? "flex h-full w-full"
             : isCheckIn
               ? "flex h-full w-full gap-8 px-0 lg:px-6"
               : "flex w-full gap-8 px-0 lg:px-6"
@@ -53,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main
           className={
             isMap
-              ? "min-w-0 flex-1"
+              ? "min-h-0 min-w-0 flex-1"
               : isCheckIn
                 ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pb-[env(safe-area-inset-bottom)] lg:h-full lg:overflow-hidden"
                 : "pb-safe-nav min-w-0 flex-1 lg:pt-8"
@@ -108,8 +111,45 @@ function AuthNavButton({ className }: { className?: string }) {
   );
 }
 
+function YouNavLink({
+  className,
+  activeClassName,
+  children,
+  exact = true,
+}: {
+  className: string;
+  activeClassName: string;
+  children: ReactNode;
+  exact?: boolean;
+}) {
+  const { me, authUid } = useStore();
+  if (authUid) {
+    return (
+      <Link
+        to="/people/$uid"
+        params={{ uid: authUid }}
+        activeOptions={{ exact }}
+        className={className}
+        activeProps={{ className: activeClassName }}
+      >
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <Link
+      to="/users/$userSlug"
+      params={{ userSlug: userSlug(me) }}
+      activeOptions={{ exact }}
+      className={className}
+      activeProps={{ className: activeClassName }}
+    >
+      {children}
+    </Link>
+  );
+}
+
 function DesktopSidebar() {
-  const { me } = useStore();
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border/60 py-3 pr-6 lg:flex">
       <Link to="/feed" aria-label="Yappas home" className="px-1">
@@ -120,7 +160,6 @@ function DesktopSidebar() {
           <Link
             key={to}
             to={to}
-            params={{ userSlug: userSlug(me) }}
             activeOptions={{ exact }}
             className="flex items-center gap-3 rounded-full px-4 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             activeProps={{ className: "bg-muted text-foreground font-semibold shadow-soft" }}
@@ -129,6 +168,14 @@ function DesktopSidebar() {
             {label}
           </Link>
         ))}
+        <YouNavLink
+          exact
+          className="flex items-center gap-3 rounded-full px-4 py-2.5 text-[0.95rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          activeClassName="bg-muted text-foreground font-semibold shadow-soft"
+        >
+          <UserIcon className="h-5 w-5" />
+          You
+        </YouNavLink>
       </nav>
       <Button asChild variant="ghost" className="h-auto justify-start gap-3 rounded-full px-4 py-2.5 text-[0.95rem] text-muted-foreground" >
         <Link to="/profile" activeProps={{ className: "bg-muted text-foreground font-semibold" }}>
@@ -169,7 +216,7 @@ function RightRail() {
   }
 
   const restaurantMatch = pathname.match(/^\/restaurants\/([^/]+)/);
-  const restaurantId = restaurantMatch ? decodeURIComponent(restaurantMatch[1]) : null;
+  const restaurantId = restaurantMatch?.[1] ? decodeURIComponent(restaurantMatch[1]) : null;
   const firestoreVisits = useRestaurantCheckIns(authUid && restaurantId ? restaurantId : null);
   const restaurantVisits = useMemo(() => {
     if (!restaurantId) return [] as CheckIn[];
@@ -299,7 +346,6 @@ function RightRail() {
 }
 
 function MobileNav() {
-  const { me } = useStore();
   const items = MOBILE_NAV;
   const left = items.slice(0, 2);
   const right = items.slice(2);
@@ -307,7 +353,6 @@ function MobileNav() {
     <Link
       key={to}
       to={to}
-      params={{ userSlug: userSlug(me) }}
       activeOptions={{ exact }}
       className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-center text-[0.68rem] font-medium leading-tight text-muted-foreground transition-colors"
       activeProps={{ className: "text-foreground font-semibold" }}
@@ -316,28 +361,39 @@ function MobileNav() {
       {label}
     </Link>
   );
+  const youItem = (
+    <YouNavLink
+      key="you"
+      exact
+      className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-center text-[0.68rem] font-medium leading-tight text-muted-foreground transition-colors"
+      activeClassName="text-foreground font-semibold"
+    >
+      <UserIcon className="h-[1.35rem] w-[1.35rem]" />
+      You
+    </YouNavLink>
+  );
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-paper/95 shadow-float backdrop-blur-md lg:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
     >
       <div className="mx-auto flex max-w-md items-end px-2">
         {left.map(item)}
-        <div className="flex flex-1 justify-center">
+        <div className="flex flex-1 items-center justify-center">
           <Link
             to="/check-in"
             search={{ restaurant: undefined }}
             aria-label="Check in"
-            className="-mt-5 mb-1 flex flex-col items-center gap-1 text-[0.68rem] font-semibold"
+            className="-mt-8 flex items-center justify-center"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lift ring-4 ring-background transition-transform active:scale-95">
-              <Plus className="h-6 w-6" />
+            <span className="flex h-[4.55rem] w-[4.55rem] items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lift ring-4 ring-background transition-transform active:scale-95">
+              <Plus className="h-[1.95rem] w-[1.95rem]" />
             </span>
-            Check in
           </Link>
         </div>
         {right.map(item)}
+        {youItem}
       </div>
     </nav>
   );

@@ -8,12 +8,14 @@ import { RestaurantYappaRating } from "@/components/restaurant-yappa-rating";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
+import { isAlexRiveraProfile, isYappasHqCheckInId } from "@/lib/alex-rivera";
 import { useRestaurantCheckIns } from "@/lib/check-ins";
 import { formatDate, priceLabel, restaurantStats } from "@/lib/format";
 import { resolveRestaurantImage } from "@/lib/restaurant-images";
 import { useStore } from "@/lib/store";
 import type { CheckIn, User } from "@/lib/types";
 import { userSlug } from "@/lib/user-slug";
+import { YAPPAS_HQ_RESTAURANT_ID } from "@/lib/yappas-hq";
 
 export const Route = createFileRoute("/restaurants/$restaurantId")({
   head: () => ({
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/restaurants/$restaurantId")({
 function RestaurantPage() {
   const { restaurantId } = Route.useParams();
   const router = useRouter();
-  const { state, me, authUid, getRestaurant, getUser, isSaved, toggleSave } = useStore();
+  const { state, me, authUid, isAlexRivera, getRestaurant, getUser, isSaved, toggleSave } = useStore();
   const r = getRestaurant(restaurantId);
   // Discover's side panel reads Firestore; this page used to only see local reducer check-ins.
   const firestoreVisits = useRestaurantCheckIns(authUid ? restaurantId : null);
@@ -45,8 +47,26 @@ function RestaurantPage() {
       if (byId.has(checkIn.id)) continue;
       byId.set(checkIn.id, checkIn);
     }
-    return [...byId.values()].sort((a, b) => b.visitDate.localeCompare(a.visitDate));
-  }, [firestoreVisits, state.checkIns, restaurantId]);
+    let list = [...byId.values()].sort((a, b) => b.visitDate.localeCompare(a.visitDate));
+    // HQ birthday post is Alex's only — hide auto-created copies from other accounts.
+    if (restaurantId === YAPPAS_HQ_RESTAURANT_ID) {
+      list = list.filter((checkIn) => {
+        if (!isYappasHqCheckInId(checkIn.id)) return false;
+        if (isAlexRivera && (checkIn.userId === authUid || checkIn.userId === me.id)) return true;
+        const author = getUser(checkIn.userId);
+        return Boolean(author && isAlexRiveraProfile(author));
+      });
+    }
+    return list;
+  }, [
+    firestoreVisits,
+    state.checkIns,
+    restaurantId,
+    isAlexRivera,
+    authUid,
+    me.id,
+    getUser,
+  ]);
 
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);

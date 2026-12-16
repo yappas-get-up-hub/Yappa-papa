@@ -1,10 +1,9 @@
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { ProfileView } from "@/components/profile-view";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { publicProfileUser, usePublicProfile } from "@/lib/use-public-profile";
-import { userSlug } from "@/lib/user-slug";
 
 export const Route = createFileRoute("/people/$uid")({
   head: () => ({
@@ -21,11 +20,11 @@ export const Route = createFileRoute("/people/$uid")({
 function PersonProfile() {
   const { uid } = Route.useParams();
   const { me, authUid } = useStore();
-  const { status, profile } = usePublicProfile(uid);
+  const isMe = uid === authUid;
+  const { status, profile } = usePublicProfile(isMe ? null : uid);
 
-  // Your own account lives on your regular profile page.
-  if (uid === authUid)
-    return <Navigate to="/users/$userSlug" params={{ userSlug: userSlug(me) }} replace />;
+  // Signed-in "You" stays on /people/$uid so an empty or changing name never breaks the route.
+  if (isMe) return <ProfileView user={me} />;
   if (status === "loading")
     return <p className="px-4 py-24 text-center text-muted-foreground">Loading profile…</p>;
   if (!profile) {

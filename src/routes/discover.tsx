@@ -251,266 +251,383 @@ function DiscoverPage() {
       {selected && selectedStats && (
         <aside
           aria-label={`${selected.name} details`}
-          className="pointer-events-auto absolute bottom-20 right-3 top-28 z-10 flex w-[min(100%-1.5rem,24rem)] flex-col overflow-hidden rounded-2xl border border-border bg-paper shadow-lift sm:bottom-6 sm:right-6 sm:top-6 sm:w-[26rem]"
+          className="pointer-events-auto absolute inset-x-3 bottom-[calc(4.75rem+max(0.75rem,env(safe-area-inset-bottom)))] z-30 flex w-auto flex-col overflow-hidden rounded-2xl border border-border bg-paper shadow-lift sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-6 sm:w-[26rem]"
         >
-          <div className="relative shrink-0 venue-cover">
-            {selected.image ? (
-              <img
-                src={selected.image}
-                alt={selected.name}
-                className="h-44 w-full object-cover sm:h-52"
-              />
-            ) : (
-              <div className="h-44 w-full venue-cover sm:h-52" aria-hidden />
-            )}
-            <div className="photo-fade absolute inset-0" />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="absolute right-3 top-3 bg-paper/90 backdrop-blur hover:bg-paper"
-              aria-label="Close restaurant"
-              onClick={() => setSelectedId(null)}
-            >
-              <X />
-            </Button>
-            <div className="absolute inset-x-0 bottom-0 p-4 text-paper">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] opacity-90">
-                {selected.cuisine} · {priceLabel(selected.price)}
-              </p>
-              <h2 className="mt-1 text-2xl font-semibold leading-tight">{selected.name}</h2>
-              <p className="mt-1.5 flex items-center gap-1 text-xs opacity-90">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                {selected.neighborhood}
-                {selected.city ? `, ${selected.city}` : ""}
-              </p>
+          {/* Mobile: compact card — no scroll, key facts only */}
+          <div className="sm:hidden">
+            <div className="flex gap-3 p-3">
+              {selected.image ? (
+                <img
+                  src={selected.image}
+                  alt=""
+                  className="h-20 w-20 shrink-0 rounded-xl object-cover"
+                />
+              ) : (
+                <span className="h-20 w-20 shrink-0 rounded-xl venue-cover" aria-hidden />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      {selected.cuisine} · {priceLabel(selected.price)}
+                    </p>
+                    <h2 className="mt-0.5 truncate text-base font-semibold leading-tight">
+                      {selected.name}
+                    </h2>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      {selected.neighborhood}
+                      {selected.city ? `, ${selected.city}` : ""}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="-mr-1 -mt-1 shrink-0"
+                    aria-label="Close restaurant"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setSelectedId(null);
+                    }}
+                  >
+                    <X />
+                  </Button>
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="font-display text-xl font-semibold tabular-nums leading-none">
+                    {selectedStats.avg > 0 ? selectedStats.avg.toFixed(1) : "—"}
+                  </span>
+                  <Stars value={selectedStats.avg} size={12} />
+                  <span className="text-[11px] text-muted-foreground">
+                    {selectedVisits.length} check-in{selectedVisits.length === 1 ? "" : "s"}
+                    {friendVisitors.length > 0
+                      ? ` · ${friendVisitors.length} friend${friendVisitors.length === 1 ? "" : "s"}`
+                      : ""}
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
-
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-            <div className="flex gap-2">
+            {friendVisitors.length > 0 && (
+              <div className="flex items-center gap-2 border-t border-border/60 px-3 py-2">
+                <div className="flex -space-x-2">
+                  {friendVisitors.slice(0, 5).map((person) => (
+                    <UserAvatar
+                      key={person.id}
+                      user={person}
+                      size="sm"
+                      className="ring-2 ring-paper"
+                    />
+                  ))}
+                </div>
+                <p className="min-w-0 truncate text-xs text-muted-foreground">
+                  {friendVisitors
+                    .slice(0, 3)
+                    .map((person) =>
+                      isYou(person.id) || isYou(person.firestoreId ?? "")
+                        ? "You"
+                        : person.name.split(" ")[0] || "Friend",
+                    )
+                    .join(", ")}
+                  {friendVisitors.length > 3 ? ` +${friendVisitors.length - 3}` : ""}
+                </p>
+              </div>
+            )}
+            {selected.blurb ? (
+              <p className="line-clamp-2 border-t border-border/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                {selected.blurb}
+              </p>
+            ) : null}
+            <div className="flex gap-2 border-t border-border/60 p-3">
               <Button asChild size="sm" className="flex-1">
                 <Link to="/restaurants/$restaurantId" params={{ restaurantId: selected.id }}>
-                  View restaurant <ArrowUpRight />
+                  View <ArrowUpRight />
                 </Link>
               </Button>
               <Button
                 size="sm"
                 variant={saved ? "secondary" : "outline"}
+                className="px-3"
                 onClick={() => toggleSave(selected.id)}
                 aria-pressed={saved}
+                aria-label={saved ? "Remove from saved" : "Want to go"}
               >
                 <Bookmark className="h-4 w-4" fill={saved ? "currentColor" : "none"} />
-                {saved ? "Saved" : "Want to go"}
+              </Button>
+            </div>
+          </div>
+
+          {/* Desktop: full detail panel */}
+          <div className="hidden h-full min-h-0 flex-col sm:flex">
+            <div className="relative shrink-0 venue-cover">
+              {selected.image ? (
+                <img
+                  src={selected.image}
+                  alt={selected.name}
+                  className="h-52 w-full object-cover"
+                />
+              ) : (
+                <div className="h-52 w-full venue-cover" aria-hidden />
+              )}
+              <div className="photo-fade pointer-events-none absolute inset-0" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-paper">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] opacity-90">
+                  {selected.cuisine} · {priceLabel(selected.price)}
+                </p>
+                <h2 className="mt-1 text-2xl font-semibold leading-tight">{selected.name}</h2>
+                <p className="mt-1.5 flex items-center gap-1 text-xs opacity-90">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  {selected.neighborhood}
+                  {selected.city ? `, ${selected.city}` : ""}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="absolute right-3 top-3 z-10 bg-paper/90 backdrop-blur hover:bg-paper"
+                aria-label="Close restaurant"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setSelectedId(null);
+                }}
+              >
+                <X />
               </Button>
             </div>
 
-            {selected.blurb ? (
-              <section aria-label="About">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  About
-                </h3>
-                <p className="mt-1.5 font-display text-base leading-relaxed text-foreground/90">
-                  {selected.blurb}
-                </p>
-              </section>
-            ) : null}
-
-            {yourVisit && (
-              <section className="rounded-2xl border border-border bg-muted/60 p-3.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <h3 className="text-sm font-semibold">Your review</h3>
-                      <Stars value={yourVisit.rating} size={12} />
-                      <span className="text-[11px] text-muted-foreground">
-                        {formatDate(yourVisit.visitDate)}
-                      </span>
-                    </div>
-                    {yourVisit.review ? (
-                      <p className="mt-2 text-sm leading-relaxed text-foreground/85">{yourVisit.review}</p>
-                    ) : (
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        You checked in without a written review.
-                      </p>
-                    )}
-                  </div>
-                  <CheckInActions
-                    checkIn={yourVisit}
-                    restaurantName={selected.name}
-                    aria-label="Options for your check-in"
-                    onRemoved={() => {
-                      reload();
-                      setSelectedId(null);
-                    }}
-                    onEdited={() => reload()}
-                  />
-                </div>
-              </section>
-            )}
-
-            {selected.tags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {selected.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold text-secondary-foreground"
-                  >
-                    {tag}
-                  </span>
-                ))}
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+              <div className="flex gap-2">
+                <Button asChild size="sm" className="flex-1">
+                  <Link to="/restaurants/$restaurantId" params={{ restaurantId: selected.id }}>
+                    View restaurant <ArrowUpRight />
+                  </Link>
+                </Button>
+                <Button
+                  size="sm"
+                  variant={saved ? "secondary" : "outline"}
+                  onClick={() => toggleSave(selected.id)}
+                  aria-pressed={saved}
+                >
+                  <Bookmark className="h-4 w-4" fill={saved ? "currentColor" : "none"} />
+                  {saved ? "Saved" : "Want to go"}
+                </Button>
               </div>
-            )}
 
-            {selectedVisits.length > 0 && (
-              <section className="rounded-2xl bg-muted/60 p-4">
-                <div className="flex items-center gap-4">
-                  <span className="font-display text-4xl font-semibold leading-none tabular-nums">
-                    {selectedStats.avg.toFixed(1)}
-                  </span>
-                  <div>
-                    <Stars value={selectedStats.avg} size={14} />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {selectedVisits.length} check-in{selectedVisits.length > 1 ? "s" : ""}
-                    </p>
-                  </div>
-                </div>
-                <h3 className="mb-2 mt-4 text-xs font-semibold">Papa rating</h3>
-                <dl className="space-y-2">
-                  {ASPECTS.map(({ key, label }) => (
-                    <div key={key} className="flex items-center gap-2 text-xs">
-                      <dt className="w-20 shrink-0 font-medium">{label}</dt>
-                      <dd
-                        className="flex flex-1 gap-0.5"
-                        aria-label={`${label} ${selectedStats.aspects[key].toFixed(1)} of 5`}
-                      >
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <span
-                            key={n}
-                            className="relative inline-block h-4 w-4 shrink-0 text-sm leading-4"
-                            aria-hidden="true"
-                          >
-                            <span className="absolute inset-0 opacity-25 grayscale">🥔</span>
-                            <span
-                              className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap"
-                              style={{
-                                width: `${Math.max(0, Math.min(1, selectedStats.aspects[key] - (n - 1))) * 100}%`,
-                              }}
-                            >
-                              🥔
-                            </span>
-                          </span>
-                        ))}
-                      </dd>
-                      <span className="w-7 text-right tabular-nums text-muted-foreground">
-                        {selectedStats.aspects[key].toFixed(1)}
-                      </span>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
+              {selected.blurb ? (
+                <section aria-label="About">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    About
+                  </h3>
+                  <p className="mt-1.5 font-display text-base leading-relaxed text-foreground/90">
+                    {selected.blurb}
+                  </p>
+                </section>
+              ) : null}
 
-            {friendVisitors.length > 0 && (
-              <section>
-                <h3 className="mb-2 text-sm font-semibold">Friends who&apos;ve been</h3>
-                <div className="flex flex-wrap gap-2">
-                  {friendVisitors.map((person) => {
-                    const you = isYou(person.id) || isYou(person.firestoreId ?? "");
-                    const content = (
-                      <>
-                        <UserAvatar user={person} size="sm" />
-                        <span className="text-xs font-semibold">
-                          {you ? "You" : person.name.split(" ")[0] || "Member"}
+              {yourVisit && (
+                <section className="rounded-2xl border border-border bg-muted/60 p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h3 className="text-sm font-semibold">Your review</h3>
+                        <Stars value={yourVisit.rating} size={12} />
+                        <span className="text-[11px] text-muted-foreground">
+                          {formatDate(yourVisit.visitDate)}
                         </span>
-                      </>
-                    );
-                    return person.firestoreId ? (
-                      <Link
-                        key={person.id}
-                        to="/people/$uid"
-                        params={{ uid: person.firestoreId }}
-                        className="flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3 shadow-soft"
-                      >
-                        {content}
-                      </Link>
-                    ) : (
-                      <Link
-                        key={person.id}
-                        to="/users/$userSlug"
-                        params={{ userSlug: userSlug(person) }}
-                        className="flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3 shadow-soft"
-                      >
-                        {content}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            {selectedPhotos.length > 0 && (
-              <section>
-                <h3 className="mb-2 text-sm font-semibold">Photos</h3>
-                <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-                  {selectedPhotos.map((photo, index) => (
-                    <img
-                      key={`${photo}-${index}`}
-                      src={photo}
-                      alt={`${selected.name} photo ${index + 1}`}
-                      loading="lazy"
-                      className="h-28 w-28 shrink-0 rounded-xl object-cover"
+                      </div>
+                      {yourVisit.review ? (
+                        <p className="mt-2 text-sm leading-relaxed text-foreground/85">
+                          {yourVisit.review}
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          You checked in without a written review.
+                        </p>
+                      )}
+                    </div>
+                    <CheckInActions
+                      checkIn={yourVisit}
+                      restaurantName={selected.name}
+                      aria-label="Options for your check-in"
+                      onRemoved={() => {
+                        reload();
+                        setSelectedId(null);
+                      }}
+                      onEdited={() => reload()}
                     />
+                  </div>
+                </section>
+              )}
+
+              {selected.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {selected.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold text-secondary-foreground"
+                    >
+                      {tag}
+                    </span>
                   ))}
                 </div>
-              </section>
-            )}
-
-            <section>
-              <h3 className="mb-1 text-sm font-semibold">Reviews</h3>
-              {selectedVisits.length === 0 ? (
-                <p className="py-3 text-sm text-muted-foreground">No one&apos;s checked in yet.</p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {selectedVisits.map((visit) => {
-                    const person = resolvePerson(visit.userId);
-                    const you = isYou(visit.userId) || (person ? isYou(person.id) : false);
-                    const name = you
-                      ? `${person?.name || "You"} (you)`
-                      : person?.name || "Yappas member";
-                    const avatar = person ? <UserAvatar user={person} size="sm" /> : null;
-                    return (
-                      <li key={visit.id} className="flex gap-3 py-3">
-                        {person?.firestoreId ? (
-                          <Link to="/people/$uid" params={{ uid: person.firestoreId }}>
-                            {avatar}
-                          </Link>
-                        ) : person ? (
-                          <Link to="/users/$userSlug" params={{ userSlug: userSlug(person) }}>
-                            {avatar}
-                          </Link>
-                        ) : (
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                            ?
-                          </span>
-                        )}
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="text-sm font-semibold">{name}</span>
-                            <Stars value={visit.rating} size={12} />
-                            <span className="text-[11px] text-muted-foreground">
-                              {formatDate(visit.visitDate)}
-                            </span>
-                          </div>
-                          {visit.review ? (
-                            <p className="text-sm leading-relaxed text-foreground/85">{visit.review}</p>
-                          ) : null}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
               )}
-            </section>
+
+              {selectedVisits.length > 0 && (
+                <section className="rounded-2xl bg-muted/60 p-4">
+                  <div className="flex items-center gap-4">
+                    <span className="font-display text-4xl font-semibold leading-none tabular-nums">
+                      {selectedStats.avg.toFixed(1)}
+                    </span>
+                    <div>
+                      <Stars value={selectedStats.avg} size={14} />
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {selectedVisits.length} check-in{selectedVisits.length > 1 ? "s" : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <h3 className="mb-2 mt-4 text-xs font-semibold">Papa rating</h3>
+                  <dl className="space-y-2">
+                    {ASPECTS.map(({ key, label }) => (
+                      <div key={key} className="flex items-center gap-2 text-xs">
+                        <dt className="w-20 shrink-0 font-medium">{label}</dt>
+                        <dd
+                          className="flex flex-1 gap-0.5"
+                          aria-label={`${label} ${selectedStats.aspects[key].toFixed(1)} of 5`}
+                        >
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <span
+                              key={n}
+                              className="relative inline-block h-4 w-4 shrink-0 text-sm leading-4"
+                              aria-hidden="true"
+                            >
+                              <span className="absolute inset-0 opacity-25 grayscale">🥔</span>
+                              <span
+                                className="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap"
+                                style={{
+                                  width: `${Math.max(0, Math.min(1, selectedStats.aspects[key] - (n - 1))) * 100}%`,
+                                }}
+                              >
+                                🥔
+                              </span>
+                            </span>
+                          ))}
+                        </dd>
+                        <span className="w-7 text-right tabular-nums text-muted-foreground">
+                          {selectedStats.aspects[key].toFixed(1)}
+                        </span>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              )}
+
+              {friendVisitors.length > 0 && (
+                <section>
+                  <h3 className="mb-2 text-sm font-semibold">Friends who&apos;ve been</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {friendVisitors.map((person) => {
+                      const you = isYou(person.id) || isYou(person.firestoreId ?? "");
+                      const content = (
+                        <>
+                          <UserAvatar user={person} size="sm" />
+                          <span className="text-xs font-semibold">
+                            {you ? "You" : person.name.split(" ")[0] || "Member"}
+                          </span>
+                        </>
+                      );
+                      return person.firestoreId ? (
+                        <Link
+                          key={person.id}
+                          to="/people/$uid"
+                          params={{ uid: person.firestoreId }}
+                          className="flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3 shadow-soft"
+                        >
+                          {content}
+                        </Link>
+                      ) : (
+                        <Link
+                          key={person.id}
+                          to="/users/$userSlug"
+                          params={{ userSlug: userSlug(person) }}
+                          className="flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3 shadow-soft"
+                        >
+                          {content}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {selectedPhotos.length > 0 && (
+                <section>
+                  <h3 className="mb-2 text-sm font-semibold">Photos</h3>
+                  <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+                    {selectedPhotos.map((photo, index) => (
+                      <img
+                        key={`${photo}-${index}`}
+                        src={photo}
+                        alt={`${selected.name} photo ${index + 1}`}
+                        loading="lazy"
+                        className="h-28 w-28 shrink-0 rounded-xl object-cover"
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section>
+                <h3 className="mb-1 text-sm font-semibold">Reviews</h3>
+                {selectedVisits.length === 0 ? (
+                  <p className="py-3 text-sm text-muted-foreground">No one&apos;s checked in yet.</p>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {selectedVisits.map((visit) => {
+                      const person = resolvePerson(visit.userId);
+                      const you = isYou(visit.userId) || (person ? isYou(person.id) : false);
+                      const name = you
+                        ? `${person?.name || "You"} (you)`
+                        : person?.name || "Yappas member";
+                      const avatar = person ? <UserAvatar user={person} size="sm" /> : null;
+                      return (
+                        <li key={visit.id} className="flex gap-3 py-3">
+                          {person?.firestoreId ? (
+                            <Link to="/people/$uid" params={{ uid: person.firestoreId }}>
+                              {avatar}
+                            </Link>
+                          ) : person ? (
+                            <Link to="/users/$userSlug" params={{ userSlug: userSlug(person) }}>
+                              {avatar}
+                            </Link>
+                          ) : (
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+                              ?
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="text-sm font-semibold">{name}</span>
+                              <Stars value={visit.rating} size={12} />
+                              <span className="text-[11px] text-muted-foreground">
+                                {formatDate(visit.visitDate)}
+                              </span>
+                            </div>
+                            {visit.review ? (
+                              <p className="text-sm leading-relaxed text-foreground/85">
+                                {visit.review}
+                              </p>
+                            ) : null}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            </div>
           </div>
         </aside>
       )}

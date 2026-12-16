@@ -251,16 +251,15 @@ export function CheckInCard({
 /** Links to the poster's profile: real accounts at /people/$uid, everyone else by slug. */
 function AuthorLink({
   user,
-  isMine,
   className,
   children,
 }: {
   user: User;
-  isMine: boolean;
+  isMine?: boolean;
   className?: string;
   children: ReactNode;
 }) {
-  if (user.firestoreId && !isMine) {
+  if (user.firestoreId) {
     return (
       <Link to="/people/$uid" params={{ uid: user.firestoreId }} className={className}>
         {children}

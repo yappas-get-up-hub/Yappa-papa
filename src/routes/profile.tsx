@@ -28,7 +28,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function MyProfile() {
-  const { me, state, getRestaurant, updateProfile, updateProfilePhoto, profileSync } = useStore();
+  const { me, authUid, state, getRestaurant, updateProfile, updateProfilePhoto, profileSync } = useStore();
   const cuisineCounts = new Map<string, number>();
   state.checkIns.filter((checkIn) => checkIn.userId === me.id).forEach((checkIn) => {
     const restaurant = getRestaurant(checkIn.restaurantId);
@@ -37,7 +37,13 @@ function MyProfile() {
   const topCuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
   const maxCuisine = topCuisines[0]?.[1] ?? 1;
   return <section className="px-4 pt-6 sm:px-6 lg:px-0 lg:pt-0">
-    <Button asChild variant="ghost" size="sm" className="mb-5 px-0"><Link to="/users/$userSlug" params={{ userSlug: userSlug(me) }}><ArrowLeft /> Back to You</Link></Button>
+    <Button asChild variant="ghost" size="sm" className="mb-5 px-0">
+      {authUid ? (
+        <Link to="/people/$uid" params={{ uid: authUid }}><ArrowLeft /> Back to You</Link>
+      ) : (
+        <Link to="/users/$userSlug" params={{ userSlug: userSlug(me) }}><ArrowLeft /> Back to You</Link>
+      )}
+    </Button>
     <div className="flex items-center gap-4 border-b border-border pb-6">
       <UserAvatar user={me} size="lg" />
       <div><h1 className="text-3xl font-semibold">Personal details</h1><p className="mt-1 text-sm text-muted-foreground">@{me.handle}</p></div>

@@ -29,12 +29,16 @@ export function publicProfileUser(profile: PublicProfile): User {
 
 type Status = "loading" | "ready" | "missing" | "error";
 
-export function usePublicProfile(uid: string) {
+export function usePublicProfile(uid: string | null) {
   const [state, setState] = useState<{ status: Status; profile: PublicProfile | null }>({
     status: "loading",
     profile: null,
   });
   useEffect(() => {
+    if (!uid) {
+      setState({ status: "ready", profile: null });
+      return;
+    }
     setState({ status: "loading", profile: null });
     return subscribePublicProfile(
       uid,

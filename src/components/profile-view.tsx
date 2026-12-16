@@ -9,18 +9,20 @@ import { CheckInActions } from "@/components/check-in-actions";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
+import { isAlexRiveraProfile, isYappasHqCheckInId } from "@/lib/alex-rivera";
 import { useCheckInCount } from "@/lib/check-in-count";
 import { useUserCheckIns } from "@/lib/check-ins";
 import { average, formatDate } from "@/lib/format";
 import { followUser, mutualFollowCount, unfollowUser, useFollows } from "@/lib/follows";
 import { useStore } from "@/lib/store";
 import type { CheckIn, User } from "@/lib/types";
+import { YAPPAS_HQ_RESTAURANT_ID } from "@/lib/yappas-hq";
 import { cn } from "@/lib/utils";
 
 type Tab = "diary" | "photos" | "reviews";
 
 export function ProfileView({ user }: { user: User }) {
-  const { state, me, authUid, isFollowing, toggleFollow } = useStore();
+  const { state, me, authUid, isAlexRivera, isFollowing, toggleFollow } = useStore();
   const [tab, setTab] = useState<Tab>("diary");
   const isMe = user.id === me.id;
   const checkIns = state.checkIns.filter((c) => c.userId === user.id);
@@ -42,29 +44,54 @@ export function ProfileView({ user }: { user: User }) {
   const followerCount = profileUid ? follows.followerCount : followers;
   // Real accounts (and yours when signed in): count of their documents in Firestore checkIns.
   const firestoreCheckIns = useCheckInCount(profileUid);
-  const checkInCount = profileUid ? (firestoreCheckIns ?? "—") : checkIns.length;
   // Diary, Photos and Reviews: Firestore check-ins for real accounts; on your own page, merged with
   // the ones in the app (a check-in you just posted is in both, under the same id). Newest first.
   const firestoreDiary = useUserCheckIns(profileUid, user.id);
   const diaryLoading = Boolean(profileUid) && firestoreDiary === null;
+  // Yappas HQ birthday post is Alex Rivera's only — hide it on every other profile (incl. when viewing them).
+  const profileOwnsHq = (isMe && isAlexRivera) || isAlexRiveraProfile(user);
+  const visibleFirestoreDiary = firestoreDiary
+    ? profileOwnsHq
+      ? firestoreDiary
+      : firestoreDiary.filter(
+          (c) => !isYappasHqCheckInId(c.id) && c.restaurantId !== YAPPAS_HQ_RESTAURANT_ID,
+        )
+    : firestoreDiary;
   const profileCheckIns = !profileUid
-    ? checkIns
+    ? checkIns.filter(
+        (c) =>
+          profileOwnsHq ||
+          (!isYappasHqCheckInId(c.id) && c.restaurantId !== YAPPAS_HQ_RESTAURANT_ID),
+      )
     : [
-        ...(firestoreDiary ?? []),
-        ...(isMe ? checkIns.filter((c) => !firestoreDiary?.some((f) => f.id === c.id)) : []),
+        ...(visibleFirestoreDiary ?? []),
+        ...(isMe
+          ? checkIns.filter(
+              (c) =>
+                !visibleFirestoreDiary?.some((f) => f.id === c.id) &&
+                (profileOwnsHq ||
+                  (!isYappasHqCheckInId(c.id) && c.restaurantId !== YAPPAS_HQ_RESTAURANT_ID)),
+            )
+          : []),
       ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   // Places: distinct restaurantIds among their Firestore check-ins (repeat visits count once).
   const placeCount = profileUid
-    ? firestoreDiary
-      ? new Set(firestoreDiary.map((c) => c.restaurantId).filter(Boolean)).size
+    ? visibleFirestoreDiary
+      ? new Set(visibleFirestoreDiary.map((c) => c.restaurantId).filter(Boolean)).size
       : "—"
-    : places.size;
+    : new Set(profileCheckIns.map((c) => c.restaurantId)).size;
   // Avg ★: mean overall rating of their Firestore check-ins ("—" while loading or with none).
-  const ratedCheckIns = profileUid ? firestoreDiary : checkIns;
+  const ratedCheckIns = profileUid ? visibleFirestoreDiary : profileCheckIns;
   const avgRating =
     ratedCheckIns && ratedCheckIns.length
       ? average(ratedCheckIns.map((c) => c.rating)).toFixed(1)
       : "—";
+  // Prefer filtered diary length so a stray HQ post doesn't inflate Check-ins on other profiles.
+  const checkInCountDisplay = profileUid
+    ? visibleFirestoreDiary
+      ? visibleFirestoreDiary.length
+      : (firestoreCheckIns ?? "—")
+    : profileCheckIns.length;
   // Likes and comments live only in the app's local data, so cards for other check-ins are read-only.
   const localIds = new Set(state.checkIns.map((c) => c.id));
   // Friends = people who follow each other (both directions).
@@ -145,7 +172,7 @@ export function ProfileView({ user }: { user: User }) {
         </Button>
 
         <dl className="mt-6 grid grid-cols-4 divide-x divide-border rounded-2xl bg-paper py-4 text-center shadow-soft">
-          <Stat label="Check-ins" value={checkInCount} />
+          <Stat label="Check-ins" value={checkInCountDisplay} />
           <Stat label="Places" value={placeCount} />
           <Stat label="Avg ★" value={avgRating} />
           <FollowersStat

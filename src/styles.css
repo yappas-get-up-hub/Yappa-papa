@@ -204,7 +204,7 @@ i,
 }
 
 @utility pb-safe-nav {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(5.5rem + max(0.75rem, env(safe-area-inset-bottom)));
 }
 
 @utility story-ring {
@@ -243,14 +243,10 @@ i,
 }
 
 /* ---- Full-page Discover map ---- */
+/* Full viewport; bottom mobile nav overlays the map (z-40). */
 .discover-map-page {
-  height: calc(100dvh - 56px - 76px - env(safe-area-inset-bottom));
+  height: 100dvh;
   min-height: 360px;
-}
-@media (min-width: 1024px) {
-  .discover-map-page {
-    height: 100dvh;
-  }
 }
 .map-pin-wrap { background: none; border: none; padding: 0; cursor: pointer; }
 .map-pin {
@@ -285,7 +281,22 @@ i,
 }
 .map-pin.is-active { background: var(--primary); color: var(--primary-foreground); transform: scale(1.12); }
 .map-pin-wrap:focus-visible { outline: 2px solid var(--ring); outline-offset: 5px; border-radius: 999px; }
+.discover-user-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #2563eb;
+  border: 2.5px solid #fff;
+  box-shadow: 0 0 0 1px rgb(37 99 235 / 0.35), 0 1px 4px rgb(15 23 42 / 0.35);
+  pointer-events: none;
+}
 .mapboxgl-ctrl-group { background: var(--paper); box-shadow: var(--shadow-soft-value); }
+/* Keep zoom +/- above the fixed mobile bottom nav. */
+@media (max-width: 1023px) {
+  .discover-map-page .mapboxgl-ctrl-bottom-right {
+    bottom: calc(4.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .map-pin { transition: none; }
 }

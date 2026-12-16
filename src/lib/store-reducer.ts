@@ -14,7 +14,13 @@ export interface NewCheckInInput {
 
 export type Action =
   | { type: "updateProfile"; details: ProfileDetails }
-  | { type: "hydrateProfile"; details: Partial<ProfileDetails> }
+  | {
+      type: "hydrateProfile";
+      details: Partial<ProfileDetails>;
+      firestoreId?: string;
+      /** Alex Rivera demo host keeps the sample dining circle; everyone else clears it. */
+      keepSampleFollowing?: boolean;
+    }
   | { type: "setProfilePhoto"; photoURL: string }
   | { type: "addCheckIn"; input: NewCheckInInput; id: string; createdAt: string }
   | { type: "updateCheckIn"; checkInId: string; review: string; photos: string[] }
@@ -46,11 +52,36 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case "hydrateProfile": {
       // Overlay fields loaded from the backend; fields it lacks keep their current values.
-      const { details } = action;
-      return { ...state, users: state.users.map((user) => user.id === me ? {
-        ...user, ...details,
-        ...(details.birthDate ? { birthday: details.birthDate.slice(5) } : {}),
-      } : user) };
+      // Empty name/handle must not wipe Google/email identity (breaks the You page slug).
+      const { details, firestoreId, keepSampleFollowing } = action;
+      const cleaned = Object.fromEntries(
+        Object.entries(details).filter(([key, value]) => {
+          if (value === undefined) return false;
+          if ((key === "name" || key === "handle") && typeof value === "string" && !value.trim()) {
+            return false;
+          }
+          return true;
+        }),
+      ) as Partial<ProfileDetails>;
+      return {
+        ...state,
+        users: state.users.map((user) =>
+          user.id === me
+            ? {
+                ...user,
+                ...cleaned,
+                ...(firestoreId
+                  ? {
+                      firestoreId,
+                      // Real accounts leave the sample circle; Alex Rivera keeps it.
+                      ...(keepSampleFollowing ? {} : { following: [] as string[] }),
+                    }
+                  : {}),
+                ...(cleaned.birthDate ? { birthday: cleaned.birthDate.slice(5) } : {}),
+              }
+            : user,
+        ),
+      };
     }
     case "setProfileFavorites": {
       const visited = new Set(state.checkIns.filter((c) => c.userId === me).map((c) => c.restaurantId));

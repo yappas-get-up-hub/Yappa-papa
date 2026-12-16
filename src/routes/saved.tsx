@@ -48,7 +48,7 @@ function SavedPage() {
         })}
 
         {saved.length === 0 && (
-          <div className="flex flex-col items-center rounded-3xl border border-dashed border-border bg-paper px-6 py-16 text-center">
+          <div className="flex flex-col items-center px-6 py-16 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-foreground">
               <Bookmark className="h-6 w-6" />
             </span>
