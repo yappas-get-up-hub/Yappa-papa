@@ -168,12 +168,12 @@ export async function ensureRestaurantFromMapbox(
     const nextIsVenue = Boolean(nextCover) && !isMapboxStaticCover(nextCover);
     // Only venue photos from Mapbox metadata. Clear static-map placeholders.
     if (nextIsVenue && nextCover !== currentCover) {
-      patch.coverPhoto = nextCover;
+      patch["coverPhoto"] = nextCover;
     } else if (coverIsStatic) {
-      patch.coverPhoto = "";
+      patch["coverPhoto"] = "";
     }
     if (!currentDescription && resolved.description) {
-      patch.description = resolved.description.slice(0, 500);
+      patch["description"] = resolved.description.slice(0, 500);
     }
     // Backfill Mapbox photo / venue description on older docs that were created without them.
     if (Object.keys(patch).length > 0) {

@@ -250,13 +250,18 @@ export function fromFirestoreCheckIn(
     return typeof value === "number" && value >= 1 && value <= 5 ? value : Math.round(rating);
   };
   const createdAt = toIso(data["createdAt"], new Date(0).toISOString());
+  let photos = strings(data["photos"]).map(resolveRestaurantImage);
+  // HQ birthday posts always show the bundled cover when Firestore has no photo list.
+  if (photos.length === 0 && (restaurantId === "yappashq" || id.startsWith("yappashq_"))) {
+    photos = [resolveRestaurantImage("yappas-hq")];
+  }
   return {
     id,
     userId: storeUserId,
     restaurantId,
     createdAt,
     visitDate: toIso(data["visitDate"], createdAt),
-    photos: strings(data["photos"]).map(resolveRestaurantImage),
+    photos,
     rating,
     aspects: {
       food: detail("food"),
@@ -294,6 +299,76 @@ export function useUserCheckIns(uid: string | null, storeUserId: string): CheckI
     );
   }, [uid, storeUserId]);
   return uid && result?.uid === uid ? result.checkIns : null;
+}
+
+/** Firestore `in` queries accept at most 30 values. */
+const FIRESTORE_IN_LIMIT = 30;
+
+function chunkIds(ids: readonly string[], size = FIRESTORE_IN_LIMIT): string[][] {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += size) chunks.push(ids.slice(i, i + size));
+  return chunks;
+}
+
+/**
+ * Live check-ins for many Firebase uids (e.g. people you follow).
+ * Keeps each author's auth uid on `userId`. Null while the first snapshot loads.
+ */
+export function useCheckInsForUsers(uids: readonly string[]): CheckIn[] | null {
+  const key = [...uids].filter(Boolean).sort().join(",");
+  const [state, setState] = useState<{ key: string; byChunk: Record<string, CheckIn[]> }>({
+    key: "",
+    byChunk: {},
+  });
+
+  useEffect(() => {
+    const firestore = db;
+    const ids = key ? key.split(",") : [];
+    if (!firestore || ids.length === 0) {
+      setState({ key, byChunk: {} });
+      return;
+    }
+
+    setState({ key, byChunk: {} });
+    const chunks = chunkIds(ids);
+    const unsubs = chunks.map((chunk) => {
+      const chunkKey = chunk.join(",");
+      return onSnapshot(
+        query(collection(firestore, CHECK_INS_COLLECTION), where("userId", "in", chunk)),
+        (snapshot) => {
+          const checkIns = snapshot.docs
+            .map((d) => {
+              const data = d.data() as Record<string, unknown>;
+              const owner = typeof data["userId"] === "string" ? data["userId"] : "";
+              if (!owner) return null;
+              return fromFirestoreCheckIn(d.id, data, owner);
+            })
+            .filter((c): c is CheckIn => c !== null);
+          setState((prev) => {
+            if (prev.key !== key) return prev;
+            return { key, byChunk: { ...prev.byChunk, [chunkKey]: checkIns } };
+          });
+        },
+        (error) => {
+          console.error("Couldn't load following check-ins", error);
+          setState((prev) => {
+            if (prev.key !== key) return prev;
+            return { key, byChunk: { ...prev.byChunk, [chunkKey]: [] } };
+          });
+        },
+      );
+    });
+
+    return () => {
+      for (const unsub of unsubs) unsub();
+    };
+  }, [key]);
+
+  if (state.key !== key) return null;
+  if (!key) return [];
+  const chunks = chunkIds(key.split(","));
+  if (chunks.some((chunk) => state.byChunk[chunk.join(",")] === undefined)) return null;
+  return chunks.flatMap((chunk) => state.byChunk[chunk.join(",")] ?? []);
 }
 
 /**

@@ -1,6 +1,8 @@
 import {
   collection,
   doc,
+  documentId,
+  getDoc,
   getDocs,
   GeoPoint,
   onSnapshot,
@@ -12,6 +14,7 @@ import {
 } from "firebase/firestore";
 
 import { db } from "@/lib/firebase";
+import { resolveRestaurantImage } from "@/lib/restaurant-images";
 import type { Restaurant } from "@/lib/types";
 
 export const RESTAURANTS_COLLECTION = "restaurants";
@@ -49,6 +52,8 @@ export function restaurantFromFirestore(id: string, data: Record<string, unknown
     : str(data["cuisine"]);
   const location = data["location"];
   const priceLevel = count(data["priceLevel"]);
+  // HQ always falls back to the bundled birthday cover when Firestore has no photo key.
+  const cover = str(data["coverPhoto"]) || (id === "yappashq" ? "yappas-hq" : "");
   return {
     id,
     name: str(data["name"]) || "Unnamed restaurant",
@@ -56,7 +61,7 @@ export function restaurantFromFirestore(id: string, data: Record<string, unknown
     neighborhood: str(data["city"]),
     city: [str(data["city"]), str(data["state"])].filter(Boolean).join(", "),
     price: Math.min(4, Math.max(1, priceLevel || 1)) as Restaurant["price"],
-    image: str(data["coverPhoto"]),
+    image: resolveRestaurantImage(cover),
     blurb: str(data["description"]),
     tags: [],
     lat: location instanceof GeoPoint ? location.latitude : 0,
@@ -139,6 +144,32 @@ export async function loadRestaurants(): Promise<Restaurant[]> {
   return snapshot.docs
     .filter((document) => document.data()["isActive"] !== false)
     .map((document) => restaurantFromFirestore(document.id, document.data()));
+}
+
+/** Firestore `in` / documentId queries accept at most 30 values. */
+const FIRESTORE_IN_LIMIT = 30;
+
+/** Loads specific restaurants by id (including inactive), skipping ids that don't exist. */
+export async function loadRestaurantsByIds(ids: readonly string[]): Promise<Restaurant[]> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return [];
+  const firestore = requireDb();
+  const found: Restaurant[] = [];
+  for (let i = 0; i < unique.length; i += FIRESTORE_IN_LIMIT) {
+    const chunk = unique.slice(i, i + FIRESTORE_IN_LIMIT);
+    if (chunk.length === 1) {
+      const snap = await getDoc(doc(firestore, RESTAURANTS_COLLECTION, chunk[0]!));
+      if (snap.exists()) found.push(restaurantFromFirestore(snap.id, snap.data()));
+      continue;
+    }
+    const snapshot = await getDocs(
+      query(collection(firestore, RESTAURANTS_COLLECTION), where(documentId(), "in", chunk)),
+    );
+    for (const document of snapshot.docs) {
+      found.push(restaurantFromFirestore(document.id, document.data()));
+    }
+  }
+  return found;
 }
 
 /** Live Top Three for one user, sorted by rank. */

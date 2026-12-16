@@ -83,7 +83,10 @@ export async function ensureYappasHqCheckIn(
       ? restaurantSnap.data()
       : yappasHqRestaurantFields(uid)) as Record<string, unknown>,
   );
-  restaurant.image = resolveRestaurantImage(restaurant.image || YAPPAS_HQ_COVER_KEY);
+  // restaurantFromFirestore already resolves keys; keep an explicit HQ fallback.
+  if (!restaurant.image) {
+    restaurant.image = resolveRestaurantImage(YAPPAS_HQ_COVER_KEY);
+  }
 
   const checkInRef = doc(db, CHECK_INS_COLLECTION, yappasHqCheckInId(uid));
   const existing = await getDoc(checkInRef);

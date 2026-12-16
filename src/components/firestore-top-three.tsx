@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { restaurantSlug } from "@/lib/restaurant-slug";
 import { useStore } from "@/lib/store";
 import {
   reactToTopRestaurant,
@@ -28,10 +29,13 @@ import { useTopRestaurants } from "@/lib/use-top-restaurants";
 export function FirestoreTopThree({
   profileUserId,
   fallback,
+  hideHeading = false,
 }: {
   profileUserId: string;
   /** Shown instead when the Top Three can't be read from Firestore (for example, rules deny it). */
   fallback: ReactNode;
+  /** When true, omit the visible "Top three" title (e.g. mobile collapsible already shows it). */
+  hideHeading?: boolean;
 }) {
   const headingId = useId();
   const { authUid, firestoreRestaurants, getRestaurant } = useStore();
@@ -88,9 +92,12 @@ export function FirestoreTopThree({
   };
 
   return (
-    <section className="mt-6 lg:mt-0" aria-labelledby={headingId}>
+    <section className={hideHeading ? "mt-0" : "mt-6 lg:mt-0"} aria-labelledby={headingId}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={headingId} className="font-display text-2xl font-semibold">
+        <h2
+          id={headingId}
+          className={hideHeading ? "sr-only" : "font-display text-2xl font-semibold"}
+        >
           Top three
         </h2>
         {isMe && !editing && status === "ready" && (
@@ -186,8 +193,12 @@ export function FirestoreTopThree({
                   {entry.rank}
                 </span>
                 <Link
-                  to="/restaurants/$restaurantId"
-                  params={{ restaurantId: entry.restaurantId }}
+                  to="/restaurants/$restaurantSlug"
+                  params={{
+                    restaurantSlug: restaurant
+                      ? restaurantSlug(restaurant)
+                      : entry.restaurantId,
+                  }}
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
                   {image ? (

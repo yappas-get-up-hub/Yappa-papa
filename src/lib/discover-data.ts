@@ -36,7 +36,7 @@ export async function fetchDiscoverData(db: Firestore, authUid: string): Promise
   const checkIns = checkInsSnap.docs
     .map((snap) => {
       const data = snap.data() as Record<string, unknown>;
-      const userId = typeof data.userId === "string" ? data.userId : "";
+      const userId = typeof data["userId"] === "string" ? data["userId"] : "";
       if (!userId) return null;
       const mapped = fromFirestoreCheckIn(snap.id, data, userId);
       if (!mapped) return null;
@@ -64,7 +64,7 @@ export async function fetchDiscoverData(db: Firestore, authUid: string): Promise
   }
 
   const followingIds = followingSnap.docs
-    .map((snap) => snap.data().followingId)
+    .map((snap) => snap.data()["followingId"])
     .filter((id): id is string => typeof id === "string");
 
   const viewer = usersByUid.get(authUid);

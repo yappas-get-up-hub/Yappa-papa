@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { ChevronLeft, Search } from "lucide-react";
 import { useState } from "react";
 
+import { glassBackClassName, PushPageHeader } from "@/components/push-page-header";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -25,10 +26,18 @@ interface FollowersStatProps {
   /** Set for real (Firestore) profiles: their followers come from the follows collection. */
   firestoreUid: string | null;
   followerIds: string[];
+  /** Tighter type for the mobile profile header. */
+  compact?: boolean;
 }
 
 /** The Followers number on a profile; clicking it lists the followers. */
-export function FollowersStat({ user, count, firestoreUid, followerIds }: FollowersStatProps) {
+export function FollowersStat({
+  user,
+  count,
+  firestoreUid,
+  followerIds,
+  compact = false,
+}: FollowersStatProps) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const onOpenChange = (next: boolean) => {
@@ -38,7 +47,13 @@ export function FollowersStat({ user, count, firestoreUid, followerIds }: Follow
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <div className="relative">
-        <dd className="font-display text-2xl font-semibold tabular-nums">
+        <dd
+          className={
+            compact
+              ? "font-display text-base font-semibold leading-none tabular-nums"
+              : "font-display text-2xl font-semibold tabular-nums"
+          }
+        >
           {/* The button's ::after layer stretches the click target over the whole stat. */}
           <DialogTrigger asChild>
             <button
@@ -50,35 +65,59 @@ export function FollowersStat({ user, count, firestoreUid, followerIds }: Follow
             </button>
           </DialogTrigger>
         </dd>
-        <dt className="text-[0.65rem] font-semibold uppercase tracking-wider text-muted-foreground">
+        <dt
+          className={
+            compact
+              ? "mt-0.5 text-[0.55rem] font-semibold uppercase tracking-wide text-muted-foreground"
+              : "text-[0.65rem] font-semibold uppercase tracking-wider text-muted-foreground"
+          }
+        >
           Followers
         </dt>
       </div>
-      <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Followers</DialogTitle>
-          <DialogDescription>People who follow {user.name}.</DialogDescription>
-        </DialogHeader>
-        <label className="flex h-10 items-center gap-3 rounded-full border border-border bg-paper px-4 focus-within:ring-2 focus-within:ring-ring">
+      <DialogContent
+        showCloseButton={false}
+        className="inset-0 left-0 top-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-4 overflow-hidden rounded-none border-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-0 sm:inset-auto sm:left-[50%] sm:top-[50%] sm:h-auto sm:max-h-[80vh] sm:max-w-md sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:border sm:p-6 sm:pt-6"
+      >
+        <PushPageHeader
+          className="px-0 sm:px-0 lg:flex"
+          title="Followers"
+          back={
+            <DialogClose
+              type="button"
+              aria-label="Back"
+              className={`absolute left-0 sm:left-0 ${glassBackClassName}`}
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </DialogClose>
+          }
+        />
+        <DialogTitle className="sr-only">Followers</DialogTitle>
+        <DialogDescription className="sr-only">
+          People who follow {user.name}.
+        </DialogDescription>
+        <label className="flex h-10 shrink-0 items-center gap-3 rounded-full border border-border bg-paper px-4 focus-within:ring-2 focus-within:ring-ring">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search followers"
-            aria-label={`Search ${user.name}'s followers`}
+            placeholder="Search by name or @handle"
+            aria-label={`Search ${user.name}'s followers by name or handle`}
             className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
         </label>
-        {open &&
-          (firestoreUid ? (
-            <FirestoreFollowers
-              followerIds={followerIds}
-              query={q}
-              onNavigate={() => setOpen(false)}
-            />
-          ) : (
-            <SampleFollowers userId={user.id} query={q} onNavigate={() => setOpen(false)} />
-          ))}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {open &&
+            (firestoreUid ? (
+              <FirestoreFollowers
+                followerIds={followerIds}
+                query={q}
+                onNavigate={() => setOpen(false)}
+              />
+            ) : (
+              <SampleFollowers userId={user.id} query={q} onNavigate={() => setOpen(false)} />
+            ))}
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -95,7 +134,7 @@ function FirestoreFollowers({
 }) {
   const { me, authUid } = useStore();
   const profiles = usePublicProfilesByIds(followerIds);
-  const myFollowing = useMyFollowing(authUid);
+  const myFollowing = useMyFollowing(authUid) ?? new Set<string>();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
 

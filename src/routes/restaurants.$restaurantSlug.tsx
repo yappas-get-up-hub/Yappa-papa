@@ -1,23 +1,27 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Bookmark, MapPin, Plus } from "lucide-react";
+import { createFileRoute, Link, Navigate, useRouter } from "@tanstack/react-router";
+import { Bookmark, ChevronLeft, MapPin, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { PhotoViewer } from "@/components/photo-viewer";
 import { CheckInActions } from "@/components/check-in-actions";
+import { glassBackClassName } from "@/components/push-page-header";
 import { RestaurantYappaRating } from "@/components/restaurant-yappa-rating";
 import { Stars } from "@/components/stars";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { isAlexRiveraProfile, isYappasHqCheckInId } from "@/lib/alex-rivera";
 import { useRestaurantCheckIns } from "@/lib/check-ins";
+import { useMyFollowing } from "@/lib/follows";
 import { formatDate, priceLabel, restaurantStats } from "@/lib/format";
 import { resolveRestaurantImage } from "@/lib/restaurant-images";
+import { findRestaurantByParam, restaurantSlug } from "@/lib/restaurant-slug";
 import { useStore } from "@/lib/store";
 import type { CheckIn, User } from "@/lib/types";
+import { publicProfileUser, usePublicProfilesByIds } from "@/lib/use-public-profile";
 import { userSlug } from "@/lib/user-slug";
 import { YAPPAS_HQ_RESTAURANT_ID } from "@/lib/yappas-hq";
 
-export const Route = createFileRoute("/restaurants/$restaurantId")({
+export const Route = createFileRoute("/restaurants/$restaurantSlug")({
   head: () => ({
     meta: [
       { title: "Restaurant — Yappas" },
@@ -32,14 +36,30 @@ export const Route = createFileRoute("/restaurants/$restaurantId")({
 });
 
 function RestaurantPage() {
-  const { restaurantId } = Route.useParams();
+  const { restaurantSlug: slugParam } = Route.useParams();
   const router = useRouter();
-  const { state, me, authUid, isAlexRivera, getRestaurant, getUser, isSaved, toggleSave } = useStore();
-  const r = getRestaurant(restaurantId);
+  const {
+    state,
+    me,
+    authUid,
+    isAlexRivera,
+    firestoreRestaurants,
+    getUser,
+    isSaved,
+    toggleSave,
+  } = useStore();
+  const catalog = useMemo(
+    () => [...firestoreRestaurants, ...state.restaurants],
+    [firestoreRestaurants, state.restaurants],
+  );
+  const r = findRestaurantByParam(catalog, slugParam);
+  const restaurantId = r?.id ?? null;
+  const prettySlug = r ? restaurantSlug(r) : "";
   // Discover's side panel reads Firestore; this page used to only see local reducer check-ins.
   const firestoreVisits = useRestaurantCheckIns(authUid ? restaurantId : null);
 
   const visits = useMemo(() => {
+    if (!restaurantId) return [] as CheckIn[];
     const byId = new Map<string, CheckIn>();
     for (const checkIn of firestoreVisits ?? []) byId.set(checkIn.id, checkIn);
     for (const checkIn of state.checkIns) {
@@ -86,6 +106,27 @@ function RestaurantPage() {
     return list;
   }, [r, cover, visits]);
 
+  const followingUids = useMyFollowing(authUid) ?? new Set<string>();
+
+  // Firestore check-ins keep auth uids; those people aren't in the sample user map.
+  const visitorProfileUids = useMemo(() => {
+    const ids = new Set<string>();
+    for (const visit of visits) {
+      if (visit.userId === me.id || (authUid != null && visit.userId === authUid)) continue;
+      if (getUser(visit.userId)) continue;
+      ids.add(visit.userId.startsWith("fs:") ? visit.userId.slice(3) : visit.userId);
+    }
+    return [...ids].sort();
+  }, [visits, me.id, authUid, getUser]);
+  const publicProfiles = usePublicProfilesByIds(visitorProfileUids);
+  const publicUsersByUid = useMemo(() => {
+    const map = new Map<string, User>();
+    for (const profile of publicProfiles ?? []) {
+      map.set(profile.uid, publicProfileUser(profile));
+    }
+    return map;
+  }, [publicProfiles]);
+
   if (!r) {
     return (
       <div className="px-4 py-24 text-center">
@@ -97,13 +138,40 @@ function RestaurantPage() {
     );
   }
 
+  // Old /restaurants/:id links redirect to the name/location slug.
+  if (prettySlug && decodeURIComponent(slugParam) !== prettySlug) {
+    return (
+      <Navigate
+        to="/restaurants/$restaurantSlug"
+        params={{ restaurantSlug: prettySlug }}
+        replace
+      />
+    );
+  }
+
   const stats = restaurantStats(visits, r.id);
-  const resolveVisitor = (userId: string): User | undefined => {
+  const resolveVisitor = (userId: string): User => {
     if (userId === me.id || (authUid != null && userId === authUid)) return me;
-    return getUser(userId);
+    const fromStore = getUser(userId);
+    if (fromStore) return fromStore;
+    const uid = userId.startsWith("fs:") ? userId.slice(3) : userId;
+    return (
+      publicUsersByUid.get(uid) ??
+      publicProfileUser({ uid, name: "", handle: "", bio: "", photoURL: "" })
+    );
   };
-  const visitors = stats.visitorIds.map(resolveVisitor).filter(Boolean) as User[];
-  const friendVisitors = visitors.filter((u) => me.following.includes(u.id) || u.id === me.id);
+  const isSelf = (user: User) =>
+    user.id === me.id ||
+    (authUid != null && (user.firestoreId === authUid || user.id === authUid));
+  const isFriendOrSelf = (user: User) => {
+    if (isSelf(user)) return true;
+    if (me.following.includes(user.id)) return true;
+    const uid = user.firestoreId ?? (user.id.startsWith("fs:") ? user.id.slice(3) : null);
+    if (uid && (followingUids.has(uid) || me.following.includes(uid))) return true;
+    return followingUids.has(user.id);
+  };
+  const visitors = stats.visitorIds.map(resolveVisitor);
+  const friendVisitors = visitors.filter(isFriendOrSelf);
   const saved = isSaved(r.id);
 
   const openPhoto = (index: number) => {
@@ -132,9 +200,9 @@ function RestaurantPage() {
           type="button"
           onClick={() => router.history.back()}
           aria-label="Go back"
-          className="absolute left-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-paper/90 backdrop-blur"
+          className={`absolute left-4 top-4 z-10 ${glassBackClassName}`}
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ChevronLeft className="h-5 w-5" />
         </button>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-5 text-paper sm:p-7">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-90">
@@ -142,7 +210,11 @@ function RestaurantPage() {
           </p>
           <h1 className="mt-1 text-4xl font-semibold leading-none sm:text-5xl">{r.name}</h1>
           <p className="mt-2 flex items-center gap-1 text-sm opacity-90">
-            <MapPin className="h-3.5 w-3.5" /> {r.neighborhood}, {r.city}
+            <MapPin className="h-3.5 w-3.5" />{" "}
+            {r.neighborhood &&
+            r.city.toLowerCase().startsWith(r.neighborhood.toLowerCase())
+              ? r.city
+              : [r.neighborhood, r.city].filter(Boolean).join(", ")}
           </p>
         </div>
       </div>
@@ -200,17 +272,36 @@ function RestaurantPage() {
           <section>
             <h2 className="mb-3 text-2xl font-semibold">Friends who've been</h2>
             <div className="flex flex-wrap gap-3">
-              {friendVisitors.map((u) => (
-                <Link
-                  key={u.id}
-                  to="/users/$userSlug"
-                  params={{ userSlug: userSlug(u) }}
-                  className="flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3.5 shadow-soft"
-                >
-                  <UserAvatar user={u} size="sm" />
-                  <span className="text-sm font-semibold">{u.id === me.id ? "You" : u.name.split(" ")[0]}</span>
-                </Link>
-              ))}
+              {friendVisitors.map((u) => {
+                const you = isSelf(u);
+                const content = (
+                  <>
+                    <UserAvatar user={u} size="sm" />
+                    <span className="text-sm font-semibold">
+                      {you ? "You" : u.name.split(" ")[0] || "Member"}
+                    </span>
+                  </>
+                );
+                return u.firestoreId ? (
+                  <Link
+                    key={u.id}
+                    to="/people/$uid"
+                    params={{ uid: u.firestoreId }}
+                    className="flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3.5 shadow-soft"
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <Link
+                    key={u.id}
+                    to="/users/$userSlug"
+                    params={{ userSlug: userSlug(u) }}
+                    className="flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3.5 shadow-soft"
+                  >
+                    {content}
+                  </Link>
+                );
+              })}
             </div>
           </section>
         )}
@@ -259,16 +350,20 @@ function RestaurantPage() {
           )}
           <ul className="divide-y divide-border">
             {stats.visits.map((v) => {
-              const isMine =
-                v.userId === me.id || (authUid != null && v.userId === authUid);
-              const u = resolveVisitor(v.userId);
-              if (!u && !isMine) return null;
-              const author = u ?? me;
+              const author = resolveVisitor(v.userId);
+              const isMine = isSelf(author);
+              const avatar = <UserAvatar user={author} size="md" />;
               return (
                 <li key={v.id} className="flex gap-3 py-5">
-                  <Link to="/users/$userSlug" params={{ userSlug: userSlug(author) }}>
-                    <UserAvatar user={author} size="md" />
-                  </Link>
+                  {author.firestoreId ? (
+                    <Link to="/people/$uid" params={{ uid: author.firestoreId }}>
+                      {avatar}
+                    </Link>
+                  ) : (
+                    <Link to="/users/$userSlug" params={{ userSlug: userSlug(author) }}>
+                      {avatar}
+                    </Link>
+                  )}
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="font-semibold">{isMine ? "You" : author.name}</span>

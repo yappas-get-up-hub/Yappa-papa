@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
+import { GlassBackLink, PushPageHeader } from "@/components/push-page-header";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import {
@@ -27,30 +28,35 @@ export function FriendsList({ subject }: { subject: User }) {
   const [q, setQ] = useState("");
   const isMe = subject.id === me.id;
   const profileUid = isMe ? authUid : (subject.firestoreId ?? null);
+  const heading = isMe ? "Friends" : `${subject.name}'s friends`;
+  const back =
+    subject.firestoreId && !isMe ? (
+      <GlassBackLink
+        to="/people/$uid"
+        params={{ uid: subject.firestoreId }}
+        aria-label={`Back to ${subject.name}`}
+      />
+    ) : (
+      <GlassBackLink
+        to="/users/$userSlug"
+        params={{ userSlug: userSlug(subject) }}
+        aria-label={`Back to ${isMe ? "You" : subject.name}`}
+      />
+    );
 
   return (
     <div>
-      <div className="px-4 pt-4 sm:px-6 lg:px-0 lg:pt-0">
-        <Button asChild variant="ghost" size="sm" className="mb-3 px-0">
-          {subject.firestoreId && !isMe ? (
-            <Link to="/people/$uid" params={{ uid: subject.firestoreId }}>
-              <ArrowLeft /> Back to {subject.name}
-            </Link>
-          ) : (
-            <Link to="/users/$userSlug" params={{ userSlug: userSlug(subject) }}>
-              <ArrowLeft /> Back to {isMe ? "You" : subject.name}
-            </Link>
-          )}
-        </Button>
+      <PushPageHeader title={heading} back={back} />
+      <div className="hidden lg:block">
+        <PageHeader
+          eyebrow="Friends"
+          title={
+            <>
+              {isMe ? "Your" : `${subject.name}'s`} <em className="text-primary">friends</em>
+            </>
+          }
+        />
       </div>
-      <PageHeader
-        eyebrow="Friends"
-        title={
-          <>
-            {isMe ? "Your" : `${subject.name}'s`} <em className="text-primary">friends</em>
-          </>
-        }
-      />
       <div className="px-4 sm:px-6 lg:px-0">
         <label className="mb-8 flex h-11 items-center gap-3 rounded-full border border-border bg-paper px-4 focus-within:ring-2 focus-within:ring-ring">
           <Search className="h-4 w-4 text-muted-foreground" />
@@ -91,7 +97,7 @@ function FirestoreFriends({
   const follows = useFollows(profileUid, authUid);
   const friendIds = mutualFollowIds(follows.followerIds, follows.followingIds);
   const profiles = usePublicProfilesByIds(follows.status === "ready" ? friendIds : []);
-  const myFollowing = useMyFollowing(authUid);
+  const myFollowing = useMyFollowing(authUid) ?? new Set<string>();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
 

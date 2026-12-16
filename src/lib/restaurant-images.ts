@@ -11,7 +11,7 @@ import wine from "@/assets/food-wine.jpg";
 import bistro from "@/assets/interior-bistro.jpg";
 import yappasHqBirthday from "@/assets/yappas-hq-birthday.jpg";
 
-/** Keys stored in Firestore `restaurants.image` (and check-in photos) → bundled URLs. */
+/** Keys stored in Firestore `coverPhoto` / check-in photos → bundled URLs. */
 const IMAGE_KEYS: Record<string, string> = {
   "food-brunch": brunch,
   "food-dessert": dessert,
@@ -27,9 +27,16 @@ const IMAGE_KEYS: Record<string, string> = {
   "yappas-hq": yappasHqBirthday,
 };
 
+/** True for the HQ cover key or legacy Lovable/filename references to the birthday photo. */
+function isYappasHqImageRef(image: string): boolean {
+  return image === "yappas-hq" || /yappas-hq-birthday/i.test(image);
+}
+
 /** Resolve a Firestore image key or absolute/relative URL for display. Empty stays empty. */
 export function resolveRestaurantImage(image: string): string {
   if (!image) return "";
+  // HQ must use the bundled asset — never a Lovable `/__l5e/...` path or bare key.
+  if (isYappasHqImageRef(image)) return yappasHqBirthday;
   if (image.startsWith("http://") || image.startsWith("https://") || image.startsWith("/")) {
     return image;
   }

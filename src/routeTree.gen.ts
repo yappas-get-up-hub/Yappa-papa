@@ -21,7 +21,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PeopleUidRouteImport } from './routes/people.$uid'
-import { Route as RestaurantsRestaurantIdRouteImport } from './routes/restaurants.$restaurantId'
+import { Route as RestaurantsRestaurantSlugRouteImport } from './routes/restaurants.$restaurantSlug'
 import { Route as UUserIdRouteImport } from './routes/u.$userId'
 import { Route as UsersUserSlugRouteImport } from './routes/users.$userSlug'
 
@@ -85,11 +85,12 @@ const PeopleUidRoute = PeopleUidRouteImport.update({
   path: '/people/$uid',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RestaurantsRestaurantIdRoute = RestaurantsRestaurantIdRouteImport.update({
-  id: '/restaurants/$restaurantId',
-  path: '/restaurants/$restaurantId',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const RestaurantsRestaurantSlugRoute =
+  RestaurantsRestaurantSlugRouteImport.update({
+    id: '/restaurants/$restaurantSlug',
+    path: '/restaurants/$restaurantSlug',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const UUserIdRoute = UUserIdRouteImport.update({
   id: '/u/$userId',
   path: '/u/$userId',
@@ -114,7 +115,7 @@ export interface FileRoutesByFullPath {
   '/saved': typeof SavedRoute
   '/terms': typeof TermsRoute
   '/people/$uid': typeof PeopleUidRoute
-  '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
+  '/restaurants/$restaurantSlug': typeof RestaurantsRestaurantSlugRoute
   '/u/$userId': typeof UUserIdRoute
   '/users/$userSlug': typeof UsersUserSlugRoute
 }
@@ -131,7 +132,7 @@ export interface FileRoutesByTo {
   '/saved': typeof SavedRoute
   '/terms': typeof TermsRoute
   '/people/$uid': typeof PeopleUidRoute
-  '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
+  '/restaurants/$restaurantSlug': typeof RestaurantsRestaurantSlugRoute
   '/u/$userId': typeof UUserIdRoute
   '/users/$userSlug': typeof UsersUserSlugRoute
 }
@@ -149,7 +150,7 @@ export interface FileRoutesById {
   '/saved': typeof SavedRoute
   '/terms': typeof TermsRoute
   '/people/$uid': typeof PeopleUidRoute
-  '/restaurants/$restaurantId': typeof RestaurantsRestaurantIdRoute
+  '/restaurants/$restaurantSlug': typeof RestaurantsRestaurantSlugRoute
   '/u/$userId': typeof UUserIdRoute
   '/users/$userSlug': typeof UsersUserSlugRoute
 }
@@ -168,7 +169,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/terms'
     | '/people/$uid'
-    | '/restaurants/$restaurantId'
+    | '/restaurants/$restaurantSlug'
     | '/u/$userId'
     | '/users/$userSlug'
   fileRoutesByTo: FileRoutesByTo
@@ -185,7 +186,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/terms'
     | '/people/$uid'
-    | '/restaurants/$restaurantId'
+    | '/restaurants/$restaurantSlug'
     | '/u/$userId'
     | '/users/$userSlug'
   id:
@@ -202,7 +203,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/terms'
     | '/people/$uid'
-    | '/restaurants/$restaurantId'
+    | '/restaurants/$restaurantSlug'
     | '/u/$userId'
     | '/users/$userSlug'
   fileRoutesById: FileRoutesById
@@ -220,7 +221,7 @@ export interface RootRouteChildren {
   SavedRoute: typeof SavedRoute
   TermsRoute: typeof TermsRoute
   PeopleUidRoute: typeof PeopleUidRoute
-  RestaurantsRestaurantIdRoute: typeof RestaurantsRestaurantIdRoute
+  RestaurantsRestaurantSlugRoute: typeof RestaurantsRestaurantSlugRoute
   UUserIdRoute: typeof UUserIdRoute
   UsersUserSlugRoute: typeof UsersUserSlugRoute
 }
@@ -311,11 +312,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PeopleUidRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/restaurants/$restaurantId': {
-      id: '/restaurants/$restaurantId'
-      path: '/restaurants/$restaurantId'
-      fullPath: '/restaurants/$restaurantId'
-      preLoaderRoute: typeof RestaurantsRestaurantIdRouteImport
+    '/restaurants/$restaurantSlug': {
+      id: '/restaurants/$restaurantSlug'
+      path: '/restaurants/$restaurantSlug'
+      fullPath: '/restaurants/$restaurantSlug'
+      preLoaderRoute: typeof RestaurantsRestaurantSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/u/$userId': {
@@ -348,7 +349,7 @@ const rootRouteChildren: RootRouteChildren = {
   SavedRoute: SavedRoute,
   TermsRoute: TermsRoute,
   PeopleUidRoute: PeopleUidRoute,
-  RestaurantsRestaurantIdRoute: RestaurantsRestaurantIdRoute,
+  RestaurantsRestaurantSlugRoute: RestaurantsRestaurantSlugRoute,
   UUserIdRoute: UUserIdRoute,
   UsersUserSlugRoute: UsersUserSlugRoute,
 }

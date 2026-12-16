@@ -5,20 +5,42 @@ import { useId, useState } from "react";
 import { FirestoreTopThree } from "@/components/firestore-top-three";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { restaurantSlug } from "@/lib/restaurant-slug";
 import { useStore } from "@/lib/store";
 import type { User } from "@/lib/types";
 
-export function ProfileFavorites({ user }: { user: User }) {
+export function ProfileFavorites({
+  user,
+  hideHeading = false,
+}: {
+  user: User;
+  /** When true, omit the "Top three" title (e.g. mobile collapsible already shows it). */
+  hideHeading?: boolean;
+}) {
   const { me, authUid } = useStore();
   // Your own profile, when signed in, and any Firestore-backed profile use topRestaurants;
   // sample-data profiles keep the in-memory list.
   const firestoreId = user.id === me.id ? authUid : user.firestoreId;
-  const sample = <SampleProfileFavorites user={user} />;
-  if (firestoreId) return <FirestoreTopThree profileUserId={firestoreId} fallback={sample} />;
+  const sample = <SampleProfileFavorites user={user} hideHeading={hideHeading} />;
+  if (firestoreId) {
+    return (
+      <FirestoreTopThree
+        profileUserId={firestoreId}
+        fallback={sample}
+        hideHeading={hideHeading}
+      />
+    );
+  }
   return sample;
 }
 
-function SampleProfileFavorites({ user }: { user: User }) {
+function SampleProfileFavorites({
+  user,
+  hideHeading = false,
+}: {
+  user: User;
+  hideHeading?: boolean;
+}) {
   const headingId = useId();
   const { state, me, getRestaurant, setProfileFavorites, reactToFavorite, getUser } = useStore();
   const [editing, setEditing] = useState(false);
@@ -30,9 +52,14 @@ function SampleProfileFavorites({ user }: { user: User }) {
   const canReact = !isMe && (me.following.includes(user.id) || user.following.includes(me.id));
 
   return (
-    <section className="mt-6 lg:mt-0" aria-labelledby={headingId}>
+    <section className={hideHeading ? "mt-0" : "mt-6 lg:mt-0"} aria-labelledby={headingId}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={headingId} className="font-display text-2xl font-semibold">Top three</h2>
+        <h2
+          id={headingId}
+          className={hideHeading ? "sr-only" : "font-display text-2xl font-semibold"}
+        >
+          Top three
+        </h2>
         {isMe && !editing && <Button variant="ghost" size="icon-sm" aria-label="Edit top three" title="Edit top three" onClick={() => { setDraft([...favorites]); setEditing(true); }}><Pencil /></Button>}
         {editing && <div className="flex gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Cancel editing" title="Cancel" onClick={() => setEditing(false)}><X /></Button>
@@ -59,7 +86,7 @@ function SampleProfileFavorites({ user }: { user: User }) {
             const mine = reactions.find((r) => r.userId === me.id)?.reaction;
             return <li key={id} className="flex flex-wrap items-center gap-3 py-3">
               <span className="w-5 shrink-0 font-display text-2xl text-muted-foreground">{index + 1}</span>
-              <Link to="/restaurants/$restaurantId" params={{ restaurantId: id }} className="flex min-w-0 flex-1 items-center gap-3">
+              <Link to="/restaurants/$restaurantSlug" params={{ restaurantSlug: restaurantSlug(restaurant) }} className="flex min-w-0 flex-1 items-center gap-3">
                 {restaurant.image ? (
                   <img src={restaurant.image} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
                 ) : (

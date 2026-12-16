@@ -117,29 +117,35 @@ export function useFollows(profileUid: string | null, viewerUid: string | null):
   return state;
 }
 
-/** Live set of Firebase uids the signed-in user follows. */
-export function useMyFollowing(viewerUid: string | null): Set<string> {
-  const [ids, setIds] = useState<Set<string>>(() => new Set());
+/** Live set of Firebase uids the signed-in user follows. Null while the first snapshot loads. */
+export function useMyFollowing(viewerUid: string | null): Set<string> | null {
+  const [state, setState] = useState<{ uid: string | null; ids: Set<string> } | null>(null);
   useEffect(() => {
     const firestore = db;
     if (!viewerUid || !firestore) {
-      setIds(new Set());
+      setState({ uid: null, ids: new Set() });
       return;
     }
+    setState(null);
     return onSnapshot(
       query(collection(firestore, FOLLOWS_COLLECTION), where("followerId", "==", viewerUid)),
       (snapshot) =>
-        setIds(
-          new Set(
+        setState({
+          uid: viewerUid,
+          ids: new Set(
             snapshot.docs
               .map((d) => d.get("followingId") as unknown)
               .filter((id): id is string => typeof id === "string"),
           ),
-        ),
-      (error) => console.error("Couldn't load who you follow", error),
+        }),
+      (error) => {
+        console.error("Couldn't load who you follow", error);
+        setState({ uid: viewerUid, ids: new Set() });
+      },
     );
   }, [viewerUid]);
-  return ids;
+  if (!viewerUid) return new Set();
+  return state?.uid === viewerUid ? state.ids : null;
 }
 
 /** Friends are people who follow each other: in both the followers and the following list. */

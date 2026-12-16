@@ -3,6 +3,7 @@ import { Bookmark, Star } from "lucide-react";
 
 import { AvatarStack } from "@/components/user-avatar";
 import { priceLabel, restaurantStats } from "@/lib/format";
+import { restaurantSlug } from "@/lib/restaurant-slug";
 import { useStore } from "@/lib/store";
 import type { Restaurant, User } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -46,8 +47,8 @@ export function RestaurantCard({
   if (variant === "row") {
     return (
       <Link
-        to="/restaurants/$restaurantId"
-        params={{ restaurantId: restaurant.id }}
+        to="/restaurants/$restaurantSlug"
+        params={{ restaurantSlug: restaurantSlug(restaurant) }}
         className={cn(
           "group flex items-center gap-3.5 rounded-2xl bg-card p-2.5 pr-3 shadow-soft transition-shadow hover:shadow-lift",
           className,
@@ -89,8 +90,8 @@ export function RestaurantCard({
 
   return (
     <Link
-      to="/restaurants/$restaurantId"
-      params={{ restaurantId: restaurant.id }}
+      to="/restaurants/$restaurantSlug"
+      params={{ restaurantSlug: restaurantSlug(restaurant) }}
       className={cn("group block", className)}
     >
       <div className="relative aspect-[4/5] overflow-hidden rounded-3xl venue-cover shadow-soft">

@@ -54,17 +54,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
-    void getRedirectResult(auth)
-      .catch((err) => {
-        if (!cancelled) setError(authErrorMessage(err));
-      })
-      .finally(() => {
-        if (cancelled || !auth) return;
-      });
-    return onAuthStateChanged(auth, (next) => {
+    const finish = (next: User | null) => {
+      if (cancelled) return;
       setUser(next);
       setLoading(false);
+    };
+    // Redirect result can hang on blocked third-party scripts; don't gate the UI on it.
+    void getRedirectResult(auth).catch((err) => {
+      if (!cancelled) setError(authErrorMessage(err));
     });
+    // Clears "Loading…" once Auth has a definitive currentUser (or none).
+    void auth.authStateReady().then(() => {
+      if (!cancelled && auth) finish(auth.currentUser);
+    });
+    // Safety net so a stuck redirect/iframe can't leave AuthGate on Loading forever.
+    const timeout = window.setTimeout(() => {
+      if (!cancelled && auth) finish(auth.currentUser);
+    }, 8000);
+    const unsub = onAuthStateChanged(auth, (next) => finish(next));
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      unsub();
+    };
   }, []);
 
   const signInWithGoogleFn = useCallback(async () => {

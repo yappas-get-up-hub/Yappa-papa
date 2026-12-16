@@ -159,6 +159,23 @@
   }
 }
 
+/* Hide scrollbars on mobile; scrolling still works. Desktop keeps native bars. */
+@media (max-width: 1023px) {
+  html,
+  body,
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
 /* Keep emphasis and legacy display classes upright throughout the app. */
 em,
 i,
@@ -204,7 +221,8 @@ i,
 }
 
 @utility pb-safe-nav {
-  padding-bottom: calc(5.5rem + max(0.75rem, env(safe-area-inset-bottom)));
+  /* Compact floating pill + raised check-in + bottom inset */
+  padding-bottom: calc(5.75rem + max(0.75rem, env(safe-area-inset-bottom)));
 }
 
 @utility story-ring {
@@ -291,10 +309,10 @@ i,
   pointer-events: none;
 }
 .mapboxgl-ctrl-group { background: var(--paper); box-shadow: var(--shadow-soft-value); }
-/* Keep zoom +/- above the fixed mobile bottom nav. */
+/* Keep zoom +/- above the floating mobile bottom nav. */
 @media (max-width: 1023px) {
   .discover-map-page .mapboxgl-ctrl-bottom-right {
-    bottom: calc(4.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+    bottom: calc(5.25rem + max(0.75rem, env(safe-area-inset-bottom)));
   }
 }
 @media (prefers-reduced-motion: reduce) {

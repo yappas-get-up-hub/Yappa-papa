@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { ASPECTS, formatDate, priceLabel, restaurantStats } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { useDiscoverData } from "@/lib/use-discover-data";
+import { restaurantSlug } from "@/lib/restaurant-slug";
 import { useStore } from "@/lib/store";
 import { userSlug } from "@/lib/user-slug";
 import type { User } from "@/lib/types";
@@ -251,7 +252,7 @@ function DiscoverPage() {
       {selected && selectedStats && (
         <aside
           aria-label={`${selected.name} details`}
-          className="pointer-events-auto absolute inset-x-3 bottom-[calc(4.75rem+max(0.75rem,env(safe-area-inset-bottom)))] z-30 flex w-auto flex-col overflow-hidden rounded-2xl border border-border bg-paper shadow-lift sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-6 sm:w-[26rem]"
+          className="pointer-events-auto absolute inset-x-3 bottom-[calc(5.25rem+max(0.75rem,env(safe-area-inset-bottom)))] z-30 flex w-auto flex-col overflow-hidden rounded-2xl border border-border bg-paper shadow-lift sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-6 sm:w-[26rem]"
         >
           {/* Mobile: compact card — no scroll, key facts only */}
           <div className="sm:hidden">
@@ -341,7 +342,10 @@ function DiscoverPage() {
             ) : null}
             <div className="flex gap-2 border-t border-border/60 p-3">
               <Button asChild size="sm" className="flex-1">
-                <Link to="/restaurants/$restaurantId" params={{ restaurantId: selected.id }}>
+                <Link
+                  to="/restaurants/$restaurantSlug"
+                  params={{ restaurantSlug: restaurantSlug(selected) }}
+                >
                   View <ArrowUpRight />
                 </Link>
               </Button>
@@ -401,7 +405,10 @@ function DiscoverPage() {
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
               <div className="flex gap-2">
                 <Button asChild size="sm" className="flex-1">
-                  <Link to="/restaurants/$restaurantId" params={{ restaurantId: selected.id }}>
+                  <Link
+                    to="/restaurants/$restaurantSlug"
+                    params={{ restaurantSlug: restaurantSlug(selected) }}
+                  >
                     View restaurant <ArrowUpRight />
                   </Link>
                 </Button>

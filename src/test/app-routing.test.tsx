@@ -11,6 +11,13 @@ describe("App routing", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/users/alex-rivera").at(-1)?.routeId).toBe("/users/$userSlug");
   });
+
+  it("matches name/location restaurant addresses", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(
+      router.matchRoutes("/restaurants/lilia-williamsburg-brooklyn-ny").at(-1)?.routeId,
+    ).toBe("/restaurants/$restaurantSlug");
+  });
   it("matches a page for / instead of falling back to not found", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 

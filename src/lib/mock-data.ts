@@ -13,7 +13,7 @@ export const users: User[] = [
     bio: "Eating my way through Brooklyn, one tasting menu at a time.",
     city: "Brooklyn, NY",
     tone: 1,
-    following: ["priya", "jonah", "sofia", "kenji", "leila", "marcus"],
+    following: [],
   },
   {
     id: "priya",

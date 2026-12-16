@@ -1,4 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { ALEX_RIVERA_PROFILE, isAlexRiveraAccount } from "./alex-rivera";
 import { useAuth } from "./auth";
@@ -221,7 +231,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             list.map((r) => (r.id === restaurant.id ? restaurant : r)),
           );
         }).then((withCovers) => {
-          if (!cancelled) setFirestoreRestaurants(withCovers);
+          if (cancelled) return;
+          // Merge — don't wipe restaurants registered after the initial load (e.g. feed lookups).
+          setFirestoreRestaurants((list) => {
+            const byId = new Map(withCovers.map((r) => [r.id, r]));
+            for (const restaurant of list) {
+              if (!byId.has(restaurant.id)) byId.set(restaurant.id, restaurant);
+            }
+            return [...byId.values()];
+          });
         });
       })
       .catch((error: unknown) => console.error("Couldn't load restaurants from Firestore", error));
@@ -230,14 +248,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [authUid, isAlexRivera, state.currentUserId]);
 
-  const registerFirestoreRestaurant = (restaurant: Restaurant) => {
+  const registerFirestoreRestaurant = useCallback((restaurant: Restaurant) => {
     setFirestoreRestaurants((list) => {
       if (list.some((r) => r.id === restaurant.id)) {
         return list.map((r) => (r.id === restaurant.id ? restaurant : r));
       }
       return [restaurant, ...list];
     });
-  };
+  }, []);
 
   const value = useMemo<StoreValue>(() => {
     const userMap = new Map(state.users.map((u) => [u.id, u]));

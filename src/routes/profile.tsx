@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Save } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Save } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { userSlug } from "@/lib/user-slug";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CityInput } from "@/components/city-input";
 import { ProfilePhotoPicker } from "@/components/profile-photo-picker";
+import { GlassBackLink, PushPageHeader } from "@/components/push-page-header";
 import { UserAvatar } from "@/components/user-avatar";
 
 export const Route = createFileRoute("/profile")({
@@ -36,43 +37,69 @@ function MyProfile() {
   });
   const topCuisines = [...cuisineCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
   const maxCuisine = topCuisines[0]?.[1] ?? 1;
-  return <section className="px-4 pt-6 sm:px-6 lg:px-0 lg:pt-0">
-    <Button asChild variant="ghost" size="sm" className="mb-5 px-0">
-      {authUid ? (
-        <Link to="/people/$uid" params={{ uid: authUid }}><ArrowLeft /> Back to You</Link>
-      ) : (
-        <Link to="/users/$userSlug" params={{ userSlug: userSlug(me) }}><ArrowLeft /> Back to You</Link>
-      )}
-    </Button>
-    <div className="flex items-center gap-4 border-b border-border pb-6">
-      <UserAvatar user={me} size="lg" />
-      <div><h1 className="text-3xl font-semibold">Personal details</h1><p className="mt-1 text-sm text-muted-foreground">@{me.handle}</p></div>
-    </div>
-    {profileSync === "loading" ? (
-      <p role="status" className="py-6 text-sm text-muted-foreground">Loading your profile…</p>
-    ) : profileSync === "error" ? (
-      <p role="alert" className="py-6 text-sm text-destructive">Couldn't load your profile. Refresh the page to try again.</p>
-    ) : (
-      // Remount once loading finishes so the form starts from the loaded document.
-      <ProfileForm key={profileSync} me={me} updateProfile={updateProfile} updateProfilePhoto={updateProfilePhoto} />
-    )}
-    {topCuisines.length > 0 && (
-      <section aria-label="Taste profile" className="border-t border-border py-6">
-        <h2 className="mb-4 text-xl font-semibold">Taste profile</h2>
-        <div className="space-y-3">
-          {topCuisines.map(([cuisine, count]) => (
-            <div key={cuisine} className="flex items-center gap-3 text-sm">
-              <span className="w-28 shrink-0 truncate font-medium">{cuisine}</span>
-              <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full bg-sage" style={{ width: `${(count / maxCuisine) * 100}%` }} />
-              </span>
-              <span className="w-6 text-right tabular-nums text-muted-foreground">{count}</span>
-            </div>
-          ))}
+  const back = authUid ? (
+    <GlassBackLink to="/people/$uid" params={{ uid: authUid }} aria-label="Back to You" />
+  ) : (
+    <GlassBackLink
+      to="/users/$userSlug"
+      params={{ userSlug: userSlug(me) }}
+      aria-label="Back to You"
+    />
+  );
+  return (
+    <section className="lg:pt-0">
+      <PushPageHeader title="Personal details" back={back} />
+      <div className="px-4 sm:px-6 lg:px-0">
+        <div className="hidden items-center gap-4 border-b border-border pb-6 pt-6 lg:flex">
+          <UserAvatar user={me} size="lg" />
+          <div>
+            <h1 className="text-3xl font-semibold">Personal details</h1>
+            <p className="mt-1 text-sm text-muted-foreground">@{me.handle}</p>
+          </div>
         </div>
-      </section>
-    )}
-  </section>;
+        <div className="flex items-center gap-4 border-b border-border pb-6 lg:hidden">
+          <UserAvatar user={me} size="lg" />
+          <div>
+            <p className="text-sm text-muted-foreground">@{me.handle}</p>
+          </div>
+        </div>
+        {profileSync === "loading" ? (
+          <p role="status" className="py-6 text-sm text-muted-foreground">Loading your profile…</p>
+        ) : profileSync === "error" ? (
+          <p role="alert" className="py-6 text-sm text-destructive">
+            Couldn&apos;t load your profile. Refresh the page to try again.
+          </p>
+        ) : (
+          // Remount once loading finishes so the form starts from the loaded document.
+          <ProfileForm
+            key={profileSync}
+            me={me}
+            updateProfile={updateProfile}
+            updateProfilePhoto={updateProfilePhoto}
+          />
+        )}
+        {topCuisines.length > 0 && (
+          <section aria-label="Taste profile" className="border-t border-border py-6">
+            <h2 className="mb-4 text-xl font-semibold">Taste profile</h2>
+            <div className="space-y-3">
+              {topCuisines.map(([cuisine, count]) => (
+                <div key={cuisine} className="flex items-center gap-3 text-sm">
+                  <span className="w-28 shrink-0 truncate font-medium">{cuisine}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                    <span
+                      className="block h-full rounded-full bg-sage"
+                      style={{ width: `${(count / maxCuisine) * 100}%` }}
+                    />
+                  </span>
+                  <span className="w-6 text-right tabular-nums text-muted-foreground">{count}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function ProfileForm({ me, updateProfile, updateProfilePhoto }: {
